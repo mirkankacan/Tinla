@@ -31,24 +31,32 @@ Listening _listening(
   sazSettings: saz,
 );
 
-Future<({FakeTunerNotifier notifier, FakeMicPermissionRepository permission})>
+Future<
+  ({
+    FakeTunerNotifier notifier,
+    FakeMicPermissionRepository permission,
+    FakeScreenAwakePolicy awake,
+  })
+>
 _pump(WidgetTester tester, TunerState state) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final notifier = FakeTunerNotifier(state);
   final permission = FakeMicPermissionRepository();
+  final awake = FakeScreenAwakePolicy();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         tunerProvider.overrideWith(() => notifier),
         micPermissionRepositoryProvider.overrideWithValue(permission),
+        screenAwakePolicyProvider.overrideWithValue(awake),
       ],
       child: MaterialApp(theme: buildTunerTheme(), home: const TunerScreen()),
     ),
   );
   await tester.pump();
-  return (notifier: notifier, permission: permission);
+  return (notifier: notifier, permission: permission, awake: awake);
 }
 
 Text _text(WidgetTester tester, String key) =>
@@ -468,6 +476,50 @@ void main() {
         AppLifecycleState.resumed,
       ]);
       expect(fake.notifier.calls, ['start', 'stopListening', 'start']);
+    });
+  });
+
+  group('screen awake', () {
+    Future<void> go(WidgetTester tester, List<AppLifecycleState> path) async {
+      for (final state in path) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+    }
+
+    testWidgets('is requested when the screen shows', (tester) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      expect(fake.awake.calls, ['keepAwake']);
+    });
+
+    testWidgets('is released when hidden, requested again on resume', (
+      tester,
+    ) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      await go(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]);
+      expect(fake.awake.calls, ['keepAwake', 'release']);
+      await go(tester, [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]);
+      expect(fake.awake.calls, ['keepAwake', 'release', 'keepAwake']);
+    });
+
+    testWidgets('a short interruption keeps it', (tester) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      await go(tester, [AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      expect(fake.awake.calls, ['keepAwake']);
+    });
+
+    testWidgets('is released when the screen is disposed', (tester) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      await tester.pumpWidget(const SizedBox());
+      expect(fake.awake.calls, ['keepAwake', 'release']);
     });
   });
 

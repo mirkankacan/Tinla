@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/repositories/mic_permission_repository.dart';
+import 'package:tinla/domain/services/screen_awake_policy.dart';
 import 'package:tinla/domain/services/string_matcher.dart';
 import 'package:tinla/presentation/tuner_notifier.dart';
 import 'package:tinla/presentation/tuner_state.dart';
@@ -60,6 +61,17 @@ class FakeTunerNotifier extends TunerNotifier {
 
   @override
   void clearString() => calls.add('clearString');
+}
+
+/// A screen-awake policy that records `keepAwake` and `release` in order.
+class FakeScreenAwakePolicy implements ScreenAwakePolicy {
+  final List<String> calls = [];
+
+  @override
+  Future<void> keepAwake() async => calls.add('keepAwake');
+
+  @override
+  Future<void> release() async => calls.add('release');
 }
 
 /// A permission repository that records `openSettings`.

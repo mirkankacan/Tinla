@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
+import '../domain/services/screen_awake_policy.dart';
 import '../domain/services/string_matcher.dart';
 import 'instrument_headstock.dart';
 import 'needle_gauge.dart';
@@ -52,6 +54,7 @@ class TunerScreen extends ConsumerStatefulWidget {
 
 class _TunerScreenState extends ConsumerState<TunerScreen> {
   late final AppLifecycleListener _lifecycle;
+  late final ScreenAwakePolicy _screenAwake;
 
   /// True after the app was hidden or paused: only then does a resume need a
   /// fresh session. Short interruptions (notification shade, permission
@@ -63,8 +66,14 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
   @override
   void initState() {
     super.initState();
+    _screenAwake = ref.read(screenAwakePolicyProvider);
+    unawaited(_screenAwake.keepAwake());
     _lifecycle = AppLifecycleListener(
-      onHide: () => _wasHidden = true,
+      // Hidden always precedes paused, so releasing here covers both.
+      onHide: () {
+        _wasHidden = true;
+        unawaited(_screenAwake.release());
+      },
       onPause: () {
         _wasHidden = true;
         _notifier.stopListening();
@@ -72,6 +81,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
       onResume: () {
         if (!_wasHidden) return;
         _wasHidden = false;
+        unawaited(_screenAwake.keepAwake());
         _notifier.start();
       },
     );
@@ -83,6 +93,7 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    unawaited(_screenAwake.release());
     super.dispose();
   }
 

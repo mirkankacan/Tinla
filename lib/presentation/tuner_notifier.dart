@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
 import '../domain/repositories/mic_permission_repository.dart';
 import '../domain/repositories/saz_settings_repository.dart';
+import '../domain/services/done_feedback.dart';
 import '../domain/services/string_done_tracker.dart';
 import '../domain/services/string_matcher.dart';
 import '../domain/tunings.dart';
@@ -27,10 +29,17 @@ class TunerNotifier extends Notifier<TunerState> {
   double? _frequency;
   Set<int> _doneIndices = const {};
 
+  /// Microphone frames before this instant are ignored: the done chime sounds
+  /// until then and the speaker must not be heard as a pitch.
+  DateTime _mutedUntil = DateTime.fromMillisecondsSinceEpoch(0);
+
   ListenToPitch get _listenToPitch => ref.read(listenToPitchProvider);
   RequestMicPermission get _requestMicPermission =>
       ref.read(requestMicPermissionProvider);
   LoadSavedTuning get _loadSavedTuning => ref.read(loadSavedTuningProvider);
+  DoneFeedback get _doneFeedback => ref.read(doneFeedbackProvider);
+  DateTime Function() get _now => ref.read(clockProvider);
+  Duration get _feedbackMute => ref.read(feedbackMuteProvider);
   SaveTuning get _saveTuning => ref.read(saveTuningProvider);
   SazSettingsRepository get _sazRepository =>
       ref.read(sazSettingsRepositoryProvider);
@@ -71,12 +80,10 @@ class TunerNotifier extends Notifier<TunerState> {
     _baseTuning = tuning;
     _sazSettings = sazSettings;
     _manualStringIndex = null;
+    _mutedUntil = DateTime.fromMillisecondsSinceEpoch(0);
     _clearPitch();
     state = _buildState();
-    _subscription = _listenToPitch().listen(
-      _onFrequency,
-      onError: _onMicError,
-    );
+    _subscription = _listenToPitch().listen(_onFrequency, onError: _onMicError);
   }
 
   /// Stops the microphone and clears the pitch; call it when the app pauses.
@@ -142,13 +149,40 @@ class TunerNotifier extends Notifier<TunerState> {
   }
 
   void _onFrequency(double? frequency) {
+    if (_now().isBefore(_mutedUntil)) return;
     _frequency = frequency;
     final match = _match();
+    final previousDone = _doneIndices;
     _doneIndices = _tracker.update(
       stringIndex: match?.stringIndex,
       cents: match?.cents,
     );
     _publish();
+    if (_doneIndices.difference(previousDone).isNotEmpty) _celebrate();
+  }
+
+  /// Starts the chime and mutes the microphone frames until it has faded.
+  void _celebrate() {
+    _mutedUntil = _now().add(_feedbackMute);
+    unawaited(_playFeedback());
+  }
+
+  /// A failed chime must not break tuning, so it is reported rather than
+  /// thrown: `FlutterError.reportError` reaches the global error handler and
+  /// the log, unlike a swallowed exception.
+  Future<void> _playFeedback() async {
+    try {
+      await _doneFeedback.play();
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'tinla',
+          context: ErrorDescription('while playing the done feedback'),
+        ),
+      );
+    }
   }
 
   MatchResult? _match() {

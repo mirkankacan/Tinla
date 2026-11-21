@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/datasources/audio_done_feedback.dart';
 import '../data/datasources/audio_format.dart';
 import '../data/datasources/record_package_recorder_gateway.dart';
+import '../data/datasources/wakelock_screen_awake_policy.dart';
 import '../data/datasources/yin_pitch_detector.dart';
 import '../data/repositories/permission_handler_mic_permission_repository.dart';
 import '../data/repositories/record_audio_input_repository.dart';
@@ -11,7 +13,9 @@ import '../domain/repositories/audio_input_repository.dart';
 import '../domain/repositories/mic_permission_repository.dart';
 import '../domain/repositories/saz_settings_repository.dart';
 import '../domain/repositories/tuning_repository.dart';
+import '../domain/services/done_feedback.dart';
 import '../domain/services/pitch_detector.dart';
+import '../domain/services/screen_awake_policy.dart';
 import '../domain/usecases/listen_to_pitch.dart';
 import '../domain/usecases/load_saved_tuning.dart';
 import '../domain/usecases/request_mic_permission.dart';
@@ -66,6 +70,26 @@ final loadSavedTuningProvider = Provider<LoadSavedTuning>(
 /// Tuning save use case.
 final saveTuningProvider = Provider<SaveTuning>(
   (ref) => SaveTuning(ref.watch(tuningRepositoryProvider)),
+);
+
+/// Keeps the screen on while the tuner is shown.
+final screenAwakePolicyProvider = Provider<ScreenAwakePolicy>(
+  (ref) => WakelockScreenAwakePolicy(),
+);
+
+/// Chime and haptic pulse for a string that just became done.
+final doneFeedbackProvider = Provider<DoneFeedback>((ref) {
+  final feedback = AudioDoneFeedback();
+  ref.onDispose(feedback.dispose);
+  return feedback;
+});
+
+/// The time source of the tuner; tests replace it with a controllable one.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// How long microphone frames are ignored after a done chime starts.
+final feedbackMuteProvider = Provider<Duration>(
+  (ref) => doneChimeDuration + doneFeedbackCooldown,
 );
 
 /// The tuner session state.

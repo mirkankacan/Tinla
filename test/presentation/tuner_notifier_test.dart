@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
@@ -7,6 +8,7 @@ import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/repositories/mic_permission_repository.dart';
 import 'package:tinla/domain/repositories/saz_settings_repository.dart';
 import 'package:tinla/domain/repositories/tuning_repository.dart';
+import 'package:tinla/domain/services/done_feedback.dart';
 import 'package:tinla/domain/tunings.dart';
 import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/tuner_notifier.dart';
@@ -45,6 +47,18 @@ class _FakeMicPermissionRepository implements MicPermissionRepository {
   Future<void> openSettings() async {}
 }
 
+class _FakeDoneFeedback implements DoneFeedback {
+  int playCount = 0;
+  Object? failure;
+
+  @override
+  Future<void> play() async {
+    playCount++;
+    final error = failure;
+    if (error != null) throw error;
+  }
+}
+
 Tuning _byId(String id) => allTunings.firstWhere((tuning) => tuning.id == id);
 
 void main() {
@@ -52,6 +66,8 @@ void main() {
   late _FakeTuningRepository tuningRepository;
   late _FakeSazSettingsRepository sazRepository;
   late _FakeMicPermissionRepository permission;
+  late _FakeDoneFeedback feedback;
+  late DateTime now;
   late ProviderContainer container;
 
   ProviderContainer newContainer() {
@@ -62,6 +78,11 @@ void main() {
         micPermissionRepositoryProvider.overrideWithValue(permission),
         tuningRepositoryProvider.overrideWithValue(tuningRepository),
         sazSettingsRepositoryProvider.overrideWithValue(sazRepository),
+        doneFeedbackProvider.overrideWithValue(feedback),
+        clockProvider.overrideWithValue(() => now),
+        feedbackMuteProvider.overrideWithValue(
+          const Duration(milliseconds: 500),
+        ),
       ],
     );
     addTearDown(created.dispose);
@@ -78,23 +99,27 @@ void main() {
 
   setUp(() {
     input = FakeAudioInputRepository();
+    feedback = _FakeDoneFeedback();
+    now = DateTime(2026, 11, 21, 12);
     tuningRepository = _FakeTuningRepository();
     sazRepository = _FakeSazSettingsRepository();
     permission = _FakeMicPermissionRepository();
     container = newContainer();
   });
 
-  test('granted permission gives Listening, then a 110 Hz frame is Detected',
-      () async {
-    await controller().start();
-    expect(readState(), isA<Listening>());
+  test(
+    'granted permission gives Listening, then a 110 Hz frame is Detected',
+    () async {
+      await controller().start();
+      expect(readState(), isA<Listening>());
 
-    await feed(110);
-    final state = readState() as Detected;
-    expect(state.match.stringIndex, 1);
-    expect(state.frequency, closeTo(110, 0.001));
-    expect(state.tuning.id, 'standard');
-  });
+      await feed(110);
+      final state = readState() as Detected;
+      expect(state.match.stringIndex, 1);
+      expect(state.frequency, closeTo(110, 0.001));
+      expect(state.tuning.id, 'standard');
+    },
+  );
 
   test('silence after a pitch returns to Listening', () async {
     await controller().start();
@@ -103,14 +128,16 @@ void main() {
     expect(readState(), isA<Listening>());
   });
 
-  test('denied permission is PermissionRequired(permanentlyDenied: false)',
-      () async {
-    permission.result = MicPermissionState.denied;
-    await controller().start();
-    final state = readState() as PermissionRequired;
-    expect(state.permanentlyDenied, isFalse);
-    expect(input.windowsCallCount, 0);
-  });
+  test(
+    'denied permission is PermissionRequired(permanentlyDenied: false)',
+    () async {
+      permission.result = MicPermissionState.denied;
+      await controller().start();
+      final state = readState() as PermissionRequired;
+      expect(state.permanentlyDenied, isFalse);
+      expect(input.windowsCallCount, 0);
+    },
+  );
 
   test('permanently denied permission sets the flag', () async {
     permission.result = MicPermissionState.permanentlyDenied;
@@ -126,22 +153,24 @@ void main() {
     expect(input.isListening, isTrue);
   });
 
-  test('selectTuning recomputes the match immediately and persists the id',
-      () async {
-    final notifier = controller();
-    await notifier.start();
-    await feed(73.42, 3);
-    final before = readState() as Detected;
-    expect(before.match.isInTune, isFalse);
+  test(
+    'selectTuning recomputes the match immediately and persists the id',
+    () async {
+      final notifier = controller();
+      await notifier.start();
+      await feed(73.42, 3);
+      final before = readState() as Detected;
+      expect(before.match.isInTune, isFalse);
 
-    await notifier.selectTuning(_byId('drop-d'));
+      await notifier.selectTuning(_byId('drop-d'));
 
-    final after = readState() as Detected;
-    expect(after.tuning.id, 'drop-d');
-    expect(after.match.stringIndex, 0);
-    expect(after.match.cents.abs(), lessThan(1));
-    expect(tuningRepository.id, 'drop-d');
-  });
+      final after = readState() as Detected;
+      expect(after.tuning.id, 'drop-d');
+      expect(after.match.stringIndex, 0);
+      expect(after.match.cents.abs(), lessThan(1));
+      expect(tuningRepository.id, 'drop-d');
+    },
+  );
 
   test('selectString uses matchManual, clearString returns to auto', () async {
     final notifier = controller();
@@ -182,56 +211,62 @@ void main() {
       return notifier;
     }
 
-    test('kisaSap puts 146.83 Hz in tune on course 0, uzunSap does not',
-        () async {
-      final notifier = await startBozuk();
-      await feed(146.83, 3);
-      final uzun = readState() as Detected;
-      expect(uzun.match.isInTune && uzun.match.stringIndex == 0, isFalse);
+    test(
+      'kisaSap puts 146.83 Hz in tune on course 0, uzunSap does not',
+      () async {
+        final notifier = await startBozuk();
+        await feed(146.83, 3);
+        final uzun = readState() as Detected;
+        expect(uzun.match.isInTune && uzun.match.stringIndex == 0, isFalse);
 
-      await notifier.selectSazSize(SazSize.kisaSap);
-      final kisa = readState() as Detected;
-      expect(kisa.match.stringIndex, 0);
-      expect(kisa.match.isInTune, isTrue);
-      expect(kisa.tuning.strings.first.label, 'La (A)');
-    });
+        await notifier.selectSazSize(SazSize.kisaSap);
+        final kisa = readState() as Detected;
+        expect(kisa.match.stringIndex, 0);
+        expect(kisa.match.isInTune, isTrue);
+        expect(kisa.tuning.strings.first.label, 'La (A)');
+      },
+    );
 
-    test('shiftSaz(-1) on kisaSap gives offset 4 and survives a restart',
-        () async {
-      final notifier = await startBozuk();
-      await notifier.selectSazSize(SazSize.kisaSap);
-      await notifier.shiftSaz(-1);
-      expect(sazRepository.settings.totalOffset, 4);
+    test(
+      'shiftSaz(-1) on kisaSap gives offset 4 and survives a restart',
+      () async {
+        final notifier = await startBozuk();
+        await notifier.selectSazSize(SazSize.kisaSap);
+        await notifier.shiftSaz(-1);
+        expect(sazRepository.settings.totalOffset, 4);
 
-      container = newContainer();
-      await controller().start();
-      await feed(110, 1);
-      final state = readState() as Detected;
-      expect(state.sazSettings.size, SazSize.kisaSap);
-      expect(state.sazSettings.totalOffset, 4);
-      expect(state.tuning.id, 'baglama-bozuk');
-      expect(
-        state.tuning.strings.first.note.frequency,
-        closeTo(110 * 1.259921, 0.05),
-      );
-    });
+        container = newContainer();
+        await controller().start();
+        await feed(110, 1);
+        final state = readState() as Detected;
+        expect(state.sazSettings.size, SazSize.kisaSap);
+        expect(state.sazSettings.totalOffset, 4);
+        expect(state.tuning.id, 'baglama-bozuk');
+        expect(
+          state.tuning.strings.first.note.frequency,
+          closeTo(110 * 1.259921, 0.05),
+        );
+      },
+    );
 
-    test('selectInstrument(baglama) selects Bozuk, clears the string, persists',
-        () async {
-      final notifier = controller();
-      await notifier.start();
-      notifier.selectString(2);
-      await notifier.selectInstrument(Instrument.baglama);
+    test(
+      'selectInstrument(baglama) selects Bozuk, clears the string, persists',
+      () async {
+        final notifier = controller();
+        await notifier.start();
+        notifier.selectString(2);
+        await notifier.selectInstrument(Instrument.baglama);
 
-      final state = readState() as Listening;
-      expect(state.tuning.id, 'baglama-bozuk');
-      expect(state.manualStringIndex, isNull);
-      expect(tuningRepository.id, 'baglama-bozuk');
+        final state = readState() as Listening;
+        expect(state.tuning.id, 'baglama-bozuk');
+        expect(state.manualStringIndex, isNull);
+        expect(tuningRepository.id, 'baglama-bozuk');
 
-      container = newContainer();
-      await controller().start();
-      expect((readState() as Listening).tuning.id, 'baglama-bozuk');
-    });
+        container = newContainer();
+        await controller().start();
+        expect((readState() as Listening).tuning.id, 'baglama-bozuk');
+      },
+    );
   });
 
   test('guitar results ignore the saz offset', () async {
@@ -319,6 +354,94 @@ void main() {
     });
   });
 
+  group('done feedback', () {
+    test(
+      'plays once when a string first becomes done, not while it stays',
+      () async {
+        await controller().start();
+        await feed(110, 12);
+        expect(feedback.playCount, 0);
+        await feed(110);
+        expect(feedback.playCount, 1);
+        now = now.add(const Duration(seconds: 1));
+        await feed(110, 30);
+        expect(feedback.playCount, 1);
+      },
+    );
+
+    test('plays again only after a reset and a fresh done', () async {
+      await controller().start();
+      await feed(110, 13);
+      expect(feedback.playCount, 1);
+      controller().selectString(1);
+      await controller().selectTuning(standardTuning);
+      now = now.add(const Duration(seconds: 1));
+      await feed(110, 13);
+      expect(feedback.playCount, 2);
+    });
+
+    test(
+      'frames inside the mute window change nothing and skip the tracker',
+      () async {
+        await controller().start();
+        await feed(110, 13);
+        expect(readState(), isA<Detected>());
+        // Silence and a wrong pitch arrive while the chime sounds.
+        await feed(0, 5);
+        await feed(220, 5);
+        final during = readState() as Detected;
+        expect(during.frequency, 110);
+        expect(during.doneIndices, {1});
+        now = now.add(const Duration(milliseconds: 499));
+        await feed(0, 6);
+        expect(readState(), isA<Detected>());
+        // The window ends: the stream is trusted again.
+        now = now.add(const Duration(milliseconds: 1));
+        await feed(0, 6);
+        expect(readState(), isA<Listening>());
+      },
+    );
+
+    test('muted frames do not count toward a later done', () async {
+      await controller().start();
+      await feed(110, 13);
+      await controller().selectTuning(standardTuning);
+      // reset: no mute change, still inside the window of the first chime
+      await feed(82.41, 20);
+      expect(feedback.playCount, 1);
+      now = now.add(const Duration(milliseconds: 500));
+      await feed(82.41, 12);
+      expect(feedback.playCount, 1);
+      await feed(82.41);
+      expect(feedback.playCount, 2);
+    });
+
+    test('a new session starts trusting the microphone at once', () async {
+      await controller().start();
+      await feed(110, 13);
+      await controller().stopListening();
+      await controller().start();
+      await feed(110);
+      expect(readState(), isA<Detected>());
+    });
+
+    test('a failing chime is reported, tuning keeps working', () async {
+      feedback.failure = StateError('no audio output');
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+      await controller().start();
+      await feed(110, 13);
+      expect(reported, hasLength(1));
+      expect(reported.single.exception, isA<StateError>());
+      expect((readState() as Detected).doneIndices, {1});
+      now = now.add(const Duration(seconds: 1));
+      await feed(0, 6);
+      expect(readState(), isA<Listening>());
+    });
+  });
+
   group('state kind is kept without a microphone', () {
     test('selection changes keep PermissionRequired', () async {
       permission.result = MicPermissionState.denied;
@@ -343,14 +466,17 @@ void main() {
       expect(readState(), isA<MicUnavailable>());
     });
 
-    test('start after a denial and a grant leaves PermissionRequired', () async {
-      permission.result = MicPermissionState.denied;
-      final notifier = controller();
-      await notifier.start();
-      permission.result = MicPermissionState.granted;
-      await notifier.start();
-      expect(readState(), isA<Listening>());
-    });
+    test(
+      'start after a denial and a grant leaves PermissionRequired',
+      () async {
+        permission.result = MicPermissionState.denied;
+        final notifier = controller();
+        await notifier.start();
+        permission.result = MicPermissionState.granted;
+        await notifier.start();
+        expect(readState(), isA<Listening>());
+      },
+    );
   });
 
   group('mic errors', () {
