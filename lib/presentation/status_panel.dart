@@ -16,7 +16,6 @@ class StatusPanel extends StatelessWidget {
     required this.title,
     required this.message,
     required this.action,
-    this.detail,
     super.key,
   });
 
@@ -25,9 +24,6 @@ class StatusPanel extends StatelessWidget {
 
   /// One or two sentences saying what happened and what to do.
   final String message;
-
-  /// Optional small line under the message, for example the failure kind.
-  final String? detail;
 
   /// The single button.
   final StatusPanelAction action;
@@ -66,19 +62,6 @@ class StatusPanel extends StatelessWidget {
                   color: scheme.onSurface,
                 ),
               ),
-              if (detail != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  detail!,
-                  style: tunerText(
-                    size: 13,
-                    weight: 600,
-                    width: 110,
-                    spacingEm: 0.04,
-                    color: colors.muted,
-                  ),
-                ),
-              ],
               const SizedBox(height: 28),
               GestureDetector(
                 key: action.key,

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/tunings.dart';
+import 'package:tinla/presentation/instrument_headstock.dart';
 import 'package:tinla/presentation/needle_gauge.dart';
 import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/theme.dart';
@@ -428,7 +429,7 @@ void main() {
   });
 
   group('microphone unavailable', () {
-    testWidgets('shows a message, the failure kind and a retry', (
+    testWidgets('shows a plain message and a retry, no internal type names', (
       tester,
     ) async {
       final fake = await _pump(
@@ -436,7 +437,7 @@ void main() {
         MicUnavailable(error: StateError('audio source refused')),
       );
       expect(find.text(turkishUpper('Mikrofon Açılamadı')), findsOneWidget);
-      expect(find.textContaining('StateError'), findsOneWidget);
+      expect(find.textContaining('StateError'), findsNothing);
       expect(find.textContaining('audio source refused'), findsNothing);
       final retry = find.byKey(const Key('mic-retry'));
       _expectTouchTarget(tester, retry);
@@ -467,6 +468,139 @@ void main() {
         AppLifecycleState.resumed,
       ]);
       expect(fake.notifier.calls, ['start', 'stopListening', 'start']);
+    });
+  });
+
+  group('lifecycle, short interruptions', () {
+    testWidgets('inactive then resumed does not restart the session', (
+      tester,
+    ) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(fake.notifier.calls, ['start']);
+    });
+
+    testWidgets('paused then resumed starts exactly once, again later too', (
+      tester,
+    ) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      for (var round = 0; round < 2; round++) {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+          await tester.pump();
+        }
+      }
+      expect(fake.notifier.calls, [
+        'start',
+        'stopListening',
+        'start',
+        'stopListening',
+        'start',
+      ]);
+    });
+
+    testWidgets('hidden then resumed (no pause) also restarts once', (
+      tester,
+    ) async {
+      final fake = await _pump(tester, _listening(_guitar));
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      expect(fake.notifier.calls, ['start', 'start']);
+    });
+  });
+
+  group('what reaches the headstock', () {
+    InstrumentHeadstock headstock(WidgetTester tester) =>
+        tester.widget<InstrumentHeadstock>(find.byType(InstrumentHeadstock));
+
+    testWidgets('detectedIndex is the matched string, not the locked one', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        detectedState(
+          tuning: _guitar,
+          stringIndex: 4,
+          cents: 20,
+          manualStringIndex: 1,
+        ),
+      );
+      expect(headstock(tester).detectedIndex, 4);
+    });
+
+    testWidgets('lockedIndex is the manual string, not the matched one', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        detectedState(
+          tuning: _guitar,
+          stringIndex: 4,
+          cents: 20,
+          manualStringIndex: 1,
+        ),
+      );
+      expect(headstock(tester).lockedIndex, 1);
+    });
+
+    testWidgets('no pitch: nothing detected, the lock still shows', (
+      tester,
+    ) async {
+      await _pump(tester, _listening(_guitar, manual: 2));
+      expect(headstock(tester).detectedIndex, isNull);
+      expect(headstock(tester).lockedIndex, 2);
+    });
+
+    testWidgets('doneIndices are passed on unchanged', (tester) async {
+      await _pump(
+        tester,
+        detectedState(
+          tuning: _guitar,
+          stringIndex: 3,
+          cents: 20,
+          doneIndices: const {0, 5},
+        ),
+      );
+      expect(headstock(tester).doneIndices, {0, 5});
+    });
+
+    testWidgets('detectedInTune follows the +-5 cent match', (tester) async {
+      final fake = await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 3, cents: 4),
+      );
+      expect(headstock(tester).detectedInTune, isTrue);
+      fake.notifier.emit(
+        detectedState(tuning: _guitar, stringIndex: 3, cents: 6),
+      );
+      await tester.pump();
+      expect(headstock(tester).detectedInTune, isFalse);
+      fake.notifier.emit(_listening(_guitar));
+      await tester.pump();
+      expect(headstock(tester).detectedInTune, isFalse);
+    });
+
+    testWidgets('the effective tuning of the state is drawn', (tester) async {
+      final effective = _baglama.transposedBy(5);
+      await _pump(tester, _listening(effective));
+      expect(identical(headstock(tester).tuning, effective), isTrue);
     });
   });
 

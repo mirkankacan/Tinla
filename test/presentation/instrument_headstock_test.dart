@@ -286,6 +286,54 @@ void main() {
     });
   });
 
+  group('repaint and animation economy', () {
+    CustomPainter painterOf(WidgetTester tester) => tester
+        .widget<CustomPaint>(find.byKey(const Key('headstock-canvas')))
+        .painter!;
+
+    testWidgets('rebuilding with identical input does not restart the '
+        'transition', (tester) async {
+      await _pump(tester, tuning: _guitar, detected: 1);
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(_app(tuning: _guitar, detected: 1));
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(_app(tuning: _guitar, detected: 2));
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('shouldRepaint is false for identical input', (tester) async {
+      await _pump(tester, tuning: _guitar, detected: 1, locked: 3, done: {0});
+      final first = painterOf(tester);
+      await tester.pumpWidget(
+        _app(tuning: _guitar, detected: 1, locked: 3, done: {0}),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final second = painterOf(tester);
+      expect(identical(first, second), isFalse);
+      expect(second.shouldRepaint(first), isFalse);
+    });
+
+    testWidgets('shouldRepaint is true when a level, the lock or the '
+        'labels change', (tester) async {
+      await _pump(tester, tuning: _guitar, detected: 1);
+      final before = painterOf(tester);
+      await tester.pumpWidget(_app(tuning: _guitar, detected: 2));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(painterOf(tester).shouldRepaint(before), isTrue);
+
+      await tester.pumpWidget(_app(tuning: _guitar, detected: 2, locked: 0));
+      await tester.pump(const Duration(milliseconds: 200));
+      final locked = painterOf(tester);
+      expect(locked.shouldRepaint(before), isTrue);
+
+      await tester.pumpWidget(
+        _app(tuning: allTunings[3], detected: 2, locked: 0),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(painterOf(tester).shouldRepaint(locked), isTrue);
+    });
+  });
+
   group('baglama', () {
     testWidgets('3 touch bands of at least 48 dp, labelled Alt Orta Üst', (
       tester,

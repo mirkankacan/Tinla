@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/entities/tuning.dart';
@@ -218,6 +219,16 @@ class _CourseLevel {
   /// 1 when this course's plates are inverted.
   final double done;
 
+  @override
+  bool operator ==(Object other) =>
+      other is _CourseLevel &&
+      other.lit == lit &&
+      other.ok == ok &&
+      other.done == done;
+
+  @override
+  int get hashCode => Object.hash(lit, ok, done);
+
   static _CourseLevel lerp(_CourseLevel a, _CourseLevel b, double t) =>
       _CourseLevel(
         lit: a.lit + (b.lit - a.lit) * t,
@@ -231,6 +242,13 @@ class _Levels {
   const _Levels(this.courses);
 
   final List<_CourseLevel> courses;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Levels && listEquals(other.courses, courses);
+
+  @override
+  int get hashCode => Object.hashAll(courses);
 }
 
 class _LevelsTween extends Tween<_Levels> {
@@ -297,41 +315,31 @@ class _HeadstockPainter extends CustomPainter {
         ..color = color;
 
   void _paintGuitarHead(Canvas canvas, double bottom) {
-    final head = Path()
-      ..moveTo(143, bottom)
-      ..lineTo(143, 250)
-      ..lineTo(143, 236)
-      ..quadraticBezierTo(133, 228, 133, 214)
-      ..lineTo(133, 28)
-      ..quadraticBezierTo(133, 12, 149, 12)
-      ..lineTo(201, 12)
-      ..quadraticBezierTo(217, 12, 217, 28)
-      ..lineTo(217, 214)
-      ..quadraticBezierTo(217, 228, 207, 236)
-      ..lineTo(207, 250)
-      ..lineTo(207, bottom);
+    final head = geometry.headOutline(bottom);
     canvas
       ..drawPath(head, Paint()..color = colors.surfaceRaised)
       ..drawPath(
         head,
         _stroke(colors.copper, 4)..strokeJoin = StrokeJoin.miter,
       );
-    for (final x in const [145.0, 193.0]) {
-      final slot = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, 32, 12, 176),
-        const Radius.circular(6),
-      );
+    for (final slot in geometry.slots) {
+      final rrect = RRect.fromRectAndRadius(slot, const Radius.circular(6));
       canvas
-        ..drawRRect(slot, Paint()..color = ink)
-        ..drawRRect(slot, _stroke(colors.copper, 2));
+        ..drawRRect(rrect, Paint()..color = ink)
+        ..drawRRect(rrect, _stroke(colors.copper, 2));
     }
-    canvas.drawRect(
-      const Rect.fromLTWH(143, 246, 64, 8),
-      Paint()..color = colors.copperLight,
-    );
+    _paintNutAndFrets(canvas, bottom);
+  }
+
+  void _paintNutAndFrets(Canvas canvas, double bottom) {
+    canvas.drawRect(geometry.nut, Paint()..color = colors.copperLight);
     final fret = _stroke(colors.stringLine, 3);
-    for (var y = 284.0; y <= bottom; y += 30) {
-      canvas.drawLine(Offset(145, y), Offset(205, y), fret);
+    for (var y = geometry.firstFretY; y <= bottom; y += geometry.fretStep) {
+      canvas.drawLine(
+        Offset(geometry.fretLeftX, y),
+        Offset(geometry.fretRightX, y),
+        fret,
+      );
     }
   }
 
@@ -358,28 +366,14 @@ class _HeadstockPainter extends CustomPainter {
   }
 
   void _paintBaglamaHead(Canvas canvas, double bottom) {
-    final head = Path()
-      ..moveTo(158, bottom)
-      ..lineTo(158, 212)
-      ..lineTo(155, 192)
-      ..lineTo(155, 28)
-      ..quadraticBezierTo(155, 10, 173, 10)
-      ..lineTo(177, 10)
-      ..quadraticBezierTo(195, 10, 195, 28)
-      ..lineTo(195, 192)
-      ..lineTo(192, 212)
-      ..lineTo(192, bottom);
+    final head = geometry.headOutline(bottom);
     canvas
       ..drawPath(head, Paint()..color = colors.surfaceRaised)
-      ..drawPath(head, _stroke(colors.copper, 4)..strokeJoin = StrokeJoin.miter)
-      ..drawRect(
-        const Rect.fromLTWH(157, 204, 36, 8),
-        Paint()..color = colors.copperLight,
+      ..drawPath(
+        head,
+        _stroke(colors.copper, 4)..strokeJoin = StrokeJoin.miter,
       );
-    final fret = _stroke(colors.stringLine, 3);
-    for (var y = 232.0; y <= bottom; y += 18) {
-      canvas.drawLine(Offset(158, y), Offset(192, y), fret);
-    }
+    _paintNutAndFrets(canvas, bottom);
   }
 
   void _paintStrings(Canvas canvas, double bottom) {
@@ -584,5 +578,11 @@ class _HeadstockPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HeadstockPainter oldDelegate) => true;
+  bool shouldRepaint(_HeadstockPainter oldDelegate) =>
+      oldDelegate.geometry != geometry ||
+      !listEquals(oldDelegate.labels, labels) ||
+      oldDelegate.levels != levels ||
+      oldDelegate.lockedIndex != lockedIndex ||
+      oldDelegate.colors != colors ||
+      oldDelegate.ink != ink;
 }

@@ -1,4 +1,4 @@
-import 'dart:ui' show Offset, Rect;
+import 'dart:ui' show Offset, Path, Rect;
 
 import '../domain/entities/tuning.dart';
 
@@ -29,6 +29,13 @@ class HeadstockGeometry {
     required this.posts,
     required this.nutTopY,
     required this.neckTopY,
+    required this.headOutline,
+    required this.slots,
+    required this.nut,
+    required this.firstFretY,
+    required this.fretStep,
+    required this.fretLeftX,
+    required this.fretRightX,
   });
 
   /// The instrument this layout draws.
@@ -51,6 +58,27 @@ class HeadstockGeometry {
 
   /// Where the neck strings start, just below the nut.
   final double neckTopY;
+
+  /// The head and neck as one open outline that runs down to `bottom`.
+  final Path Function(double bottom) headOutline;
+
+  /// Slots cut into the head (guitar only, empty for baglama).
+  final List<Rect> slots;
+
+  /// The nut bar.
+  final Rect nut;
+
+  /// Y of the first fret; later frets follow every [fretStep].
+  final double firstFretY;
+
+  /// Equal distance between frets.
+  final double fretStep;
+
+  /// Left end of a fret line.
+  final double fretLeftX;
+
+  /// Right end of a fret line.
+  final double fretRightX;
 
   /// Courses in the layout.
   int get courseCount => stringX.length;
@@ -94,6 +122,16 @@ class HeadstockGeometry {
     ],
     nutTopY: 246,
     neckTopY: 254,
+    headOutline: _guitarOutline,
+    slots: const [
+      Rect.fromLTWH(145, 32, 12, 176),
+      Rect.fromLTWH(193, 32, 12, 176),
+    ],
+    nut: const Rect.fromLTWH(143, 246, 64, 8),
+    firstFretY: 284,
+    fretStep: 30,
+    fretLeftX: 145,
+    fretRightX: 205,
   );
 
   /// The narrow baglama head with three string courses.
@@ -116,6 +154,13 @@ class HeadstockGeometry {
     posts: const [Offset(167, 36), Offset(175, 96), Offset(183, 156)],
     nutTopY: 204,
     neckTopY: 212,
+    headOutline: _baglamaOutline,
+    slots: const [],
+    nut: const Rect.fromLTWH(157, 204, 36, 8),
+    firstFretY: 232,
+    fretStep: 18,
+    fretLeftX: 158,
+    fretRightX: 192,
   );
 }
 
@@ -138,3 +183,29 @@ HeadstockPeg _baglamaPeg(int course, double y, {required bool onLeft}) => (
   rodEndX: onLeft ? 128 : 222,
   collar: Rect.fromLTWH(onLeft ? 151 : 191, y - 6, 8, 12),
 );
+
+Path _guitarOutline(double bottom) => Path()
+  ..moveTo(143, bottom)
+  ..lineTo(143, 250)
+  ..lineTo(143, 236)
+  ..quadraticBezierTo(133, 228, 133, 214)
+  ..lineTo(133, 28)
+  ..quadraticBezierTo(133, 12, 149, 12)
+  ..lineTo(201, 12)
+  ..quadraticBezierTo(217, 12, 217, 28)
+  ..lineTo(217, 214)
+  ..quadraticBezierTo(217, 228, 207, 236)
+  ..lineTo(207, 250)
+  ..lineTo(207, bottom);
+
+Path _baglamaOutline(double bottom) => Path()
+  ..moveTo(158, bottom)
+  ..lineTo(158, 212)
+  ..lineTo(155, 192)
+  ..lineTo(155, 28)
+  ..quadraticBezierTo(155, 10, 173, 10)
+  ..lineTo(177, 10)
+  ..quadraticBezierTo(195, 10, 195, 28)
+  ..lineTo(195, 192)
+  ..lineTo(192, 212)
+  ..lineTo(192, bottom);

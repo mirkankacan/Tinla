@@ -53,14 +53,27 @@ class TunerScreen extends ConsumerStatefulWidget {
 class _TunerScreenState extends ConsumerState<TunerScreen> {
   late final AppLifecycleListener _lifecycle;
 
+  /// True after the app was hidden or paused: only then does a resume need a
+  /// fresh session. Short interruptions (notification shade, permission
+  /// dialog) go inactive -> resumed and must not reset the tuner.
+  bool _wasHidden = false;
+
   TunerNotifier get _notifier => ref.read(tunerProvider.notifier);
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onPause: () => _notifier.stopListening(),
-      onResume: () => _notifier.start(),
+      onHide: () => _wasHidden = true,
+      onPause: () {
+        _wasHidden = true;
+        _notifier.stopListening();
+      },
+      onResume: () {
+        if (!_wasHidden) return;
+        _wasHidden = false;
+        _notifier.start();
+      },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _notifier.start();
@@ -90,12 +103,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
               onOpenSettings: () =>
                   ref.read(micPermissionRepositoryProvider).openSettings(),
             ),
-            MicUnavailable(:final error) => StatusPanel(
+            MicUnavailable() => StatusPanel(
               title: 'Mikrofon Açılamadı',
               message:
                   'Ses kaynağı başlatılamadı. Başka bir uygulama mikrofonu '
                   'kullanıyor olabilir.',
-              detail: 'Hata türü: ${error.runtimeType}',
               action: (
                 label: 'Yeniden Dene',
                 onPressed: () => _notifier.start(),
@@ -103,11 +115,11 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
               ),
             ),
             Listening() => _TunerBody(
-              view: _TunerView.of(state),
+              view: _TunerView.listening(state),
               notifier: _notifier,
             ),
             Detected() => _TunerBody(
-              view: _TunerView.of(state),
+              view: _TunerView.detected(state),
               notifier: _notifier,
             ),
           },
@@ -119,34 +131,21 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
 
 /// The parts of a Listening or Detected state the body needs.
 class _TunerView {
-  const _TunerView({
-    required this.tuning,
-    required this.manualIndex,
-    required this.doneIndices,
-    required this.saz,
-    required this.frequency,
-    required this.match,
-  });
+  _TunerView.listening(Listening state)
+    : tuning = state.tuning,
+      manualIndex = state.manualStringIndex,
+      doneIndices = state.doneIndices,
+      saz = state.sazSettings,
+      frequency = null,
+      match = null;
 
-  factory _TunerView.of(TunerState state) => switch (state) {
-    Listening() => _TunerView(
-      tuning: state.tuning,
-      manualIndex: state.manualStringIndex,
-      doneIndices: state.doneIndices,
-      saz: state.sazSettings,
-      frequency: null,
-      match: null,
-    ),
-    Detected() => _TunerView(
-      tuning: state.tuning,
-      manualIndex: state.manualStringIndex,
-      doneIndices: state.doneIndices,
-      saz: state.sazSettings,
-      frequency: state.frequency,
-      match: state.match,
-    ),
-    _ => throw ArgumentError.value(state, 'state', 'has no tuner view'),
-  };
+  _TunerView.detected(Detected state)
+    : tuning = state.tuning,
+      manualIndex = state.manualStringIndex,
+      doneIndices = state.doneIndices,
+      saz = state.sazSettings,
+      frequency = state.frequency,
+      match = state.match;
 
   final Tuning tuning;
   final int? manualIndex;
