@@ -42,6 +42,19 @@ const mascotLookReach = 2.5;
 const mascotBreathPeriod = Duration(milliseconds: 3600);
 const mascotBreathDepth = 1.5;
 
+/// Resolution the output is rounded to, so slow drifts (breathing, a glance)
+/// change a few times per second instead of at every sample.
+const mascotBreathStep = 0.3;
+const mascotLookStep = 0.3;
+const mascotDegreeStep = 0.5;
+const mascotBlinkStep = 0.1;
+
+/// Sampling interval while an event (blink, twitch, wag, glance) is moving.
+const mascotAnimatingStep = Duration(milliseconds: 33);
+
+/// Resolution of the search for the next breathing level change.
+const _breathSearchStep = Duration(milliseconds: 50);
+
 typedef _Gap = ({Duration min, Duration max});
 
 /// The idle micro animations: blinks, ear twitches, tail wags, glances and
@@ -129,6 +142,56 @@ class MascotIdleMotion {
       lookX: lookX,
       lookY: lookY,
     );
+  }
+
+  /// [motion] rounded to the output resolution.
+  static MascotMotion quantize(MascotMotion motion) {
+    double snap(double value, double step) => (value / step).round() * step;
+    return MascotMotion(
+      blink: snap(motion.blink, mascotBlinkStep),
+      earTwitchLeft: snap(motion.earTwitchLeft, mascotDegreeStep),
+      earTwitchRight: snap(motion.earTwitchRight, mascotDegreeStep),
+      tailWag: snap(motion.tailWag, mascotDegreeStep),
+      breath: snap(motion.breath, mascotBreathStep),
+      lookX: snap(motion.lookX, mascotLookStep),
+      lookY: snap(motion.lookY, mascotLookStep),
+    );
+  }
+
+  /// The next time (after a call of [at] with [elapsed]) at which the
+  /// quantised output can differ: [mascotAnimatingStep] later while an event
+  /// is moving, otherwise the sooner of the next event and the next breathing
+  /// level. Lets the owner keep one timer instead of sampling at a fixed rate.
+  Duration nextChange(Duration elapsed) {
+    bool moving(Duration start, Duration length) =>
+        elapsed >= start && elapsed < start + length;
+    if (moving(_nextBlink, mascotBlinkLength) ||
+        moving(_nextTwitch, mascotTwitchLength) ||
+        moving(_nextWag, mascotWagLength) ||
+        moving(_nextLook, mascotLookLength)) {
+      return elapsed + mascotAnimatingStep;
+    }
+    final nextEvent = [
+      _nextBlink,
+      _nextTwitch,
+      _nextWag,
+      _nextLook,
+    ].reduce((a, b) => a < b ? a : b);
+    final level = _breathLevel(elapsed);
+    for (
+      var t = elapsed + _breathSearchStep;
+      t < nextEvent;
+      t += _breathSearchStep
+    ) {
+      if (_breathLevel(t) != level) return t;
+    }
+    return nextEvent;
+  }
+
+  static int _breathLevel(Duration elapsed) {
+    final phase = elapsed.inMicroseconds / mascotBreathPeriod.inMicroseconds;
+    final breath = mascotBreathDepth * (1 - math.cos(2 * math.pi * phase)) / 2;
+    return (breath / mascotBreathStep).round();
   }
 
   Duration _gap(_Gap gap) =>

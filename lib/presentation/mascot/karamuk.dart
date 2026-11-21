@@ -10,6 +10,7 @@ import 'mascot_idle_motion.dart';
 import 'mascot_mood.dart';
 import 'mascot_painter.dart';
 import 'mascot_pose.dart';
+import 'mascot_rig.dart';
 
 /// Screen reader label: the cat is decoration with a name, nothing to tap.
 const karamukLabel = 'Karamuk, kedi';
@@ -21,29 +22,28 @@ const karamukHeight = 60.0;
 /// tufts of the spooked pose.
 const karamukWidth = 68.0;
 
-/// How often the idle micro animations are sampled. A timer instead of a
-/// vsync ticker: no frame is forced while the pose does not change.
-const _motionPeriod = Duration(milliseconds: 33);
-
-/// Resolution the idle motion is rounded to, so that slow drifts (breathing,
-/// a glance) repaint a few times per second, not every sample.
-const _breathStep = 0.3;
-const _lookStep = 0.3;
-const _degreeStep = 0.5;
-const _blinkStep = 0.1;
+/// Time since the cat appeared; injected so tests run on fake time.
+typedef MascotClock = Duration Function();
 
 /// Karamuk the cat: reacts to the tuner state, silent, decorative.
 ///
 /// It listens to the tuner itself and repaints only its own small canvas, so
 /// the screen around it does not rebuild. With reduce motion on it shows the
 /// static pose of the current mood: no tween, no idle loops.
+///
+/// The idle micro animations run on ONE timer at a time, set for the next
+/// moment the pose can change. The timer is cancelled while the app is paused
+/// or hidden, while the route is not visible (`TickerMode` off), with reduce
+/// motion, and in the moods that do not idle-animate (spooked, celebration).
 class Karamuk extends ConsumerStatefulWidget {
-  /// Creates the cat; [random] seeds the idle micro animations (tests).
+  /// Creates the cat; [random] seeds the idle micro animations and [clock]
+  /// measures elapsed time (tests).
   const Karamuk({
     super.key,
     this.height = karamukHeight,
     this.width = karamukWidth,
     this.random,
+    this.clock,
   });
 
   /// Height of the bust.
@@ -55,6 +55,9 @@ class Karamuk extends ConsumerStatefulWidget {
   /// Source of the irregular idle intervals.
   final math.Random? random;
 
+  /// Elapsed time source; defaults to a stopwatch started with the cat.
+  final MascotClock? clock;
+
   @override
   ConsumerState<Karamuk> createState() => _KaramukState();
 }
@@ -63,8 +66,11 @@ class _KaramukState extends ConsumerState<Karamuk>
     with SingleTickerProviderStateMixin {
   final _policy = MascotMoodPolicy();
   late final MascotIdleMotion _motion = MascotIdleMotion(random: widget.random);
+  late final Stopwatch _stopwatch = Stopwatch()..start();
+  late final MascotClock _clock = widget.clock ?? (() => _stopwatch.elapsed);
   late final AnimationController _tween = AnimationController(vsync: this)
     ..addListener(_onTween);
+  late final AppLifecycleListener _lifecycle;
   final ValueNotifier<MascotPose> _pose = ValueNotifier(MascotPose.idle);
 
   MascotMood _mood = MascotMood.idle;
@@ -74,39 +80,56 @@ class _KaramukState extends ConsumerState<Karamuk>
   Timer? _holdTimer;
   int _holdGeneration = 0;
   Timer? _motionTimer;
-  Duration _idleClock = Duration.zero;
   bool _reduceMotion = false;
+  bool _tickersOn = true;
+  bool _appVisible = true;
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
     _applyMood(_policy.onState(ref.read(tunerProvider)), animate: false);
     _syncHold();
+    // Parse the art after the first frame so that frame is not spent on it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      MascotRig.shared;
+      setState(() => _ready = true);
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _tickersOn = TickerMode.valuesOf(context).enabled;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    if (reduce == _reduceMotion && _motionTimer != null) return;
-    _reduceMotion = reduce;
-    if (reduce) {
-      _tween.stop();
-      _base = _to;
-      _stopMotion();
-      _publish();
-    } else {
-      _startMotion();
+    if (reduce != _reduceMotion) {
+      _reduceMotion = reduce;
+      if (reduce) {
+        _tween.stop();
+        _base = _to;
+        _publish();
+      }
     }
+    _syncMotion();
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _holdTimer?.cancel();
     _motionTimer?.cancel();
     _tween.dispose();
     _pose.dispose();
     super.dispose();
+  }
+
+  void _onLifecycle(AppLifecycleState state) {
+    _appVisible =
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
+    _syncMotion();
   }
 
   void _onState(TunerState state) {
@@ -138,10 +161,11 @@ class _KaramukState extends ConsumerState<Karamuk>
       _tween.stop();
       _base = _to;
       _publish();
-      return;
+    } else {
+      _tween.duration = MascotPose.durationFor(previous, next);
+      _tween.forward(from: 0);
     }
-    _tween.duration = MascotPose.durationFor(previous, next);
-    _tween.forward(from: 0);
+    _syncMotion();
   }
 
   void _onTween() {
@@ -150,39 +174,43 @@ class _KaramukState extends ConsumerState<Karamuk>
     _publish();
   }
 
-  void _startMotion() {
-    _motionTimer ??= Timer.periodic(_motionPeriod, (_) {
-      _idleClock += _motionPeriod;
-      _publish();
+  bool get _idleMoves =>
+      _mood != MascotMood.spooked && _mood != MascotMood.celebration;
+
+  bool get _runMotion =>
+      !_reduceMotion && _tickersOn && _appVisible && _idleMoves;
+
+  /// Runs the motion timer exactly while the cat can be seen idling.
+  void _syncMotion() {
+    if (!_runMotion) {
+      _motionTimer?.cancel();
+      _motionTimer = null;
+      return;
+    }
+    if (_motionTimer == null) _tickMotion();
+  }
+
+  /// Samples the motion now and sets the one timer for its next change.
+  void _tickMotion() {
+    final now = _clock();
+    _publish(now);
+    var delay = _motion.nextChange(now) - now;
+    if (delay < const Duration(milliseconds: 1)) {
+      delay = const Duration(milliseconds: 1);
+    }
+    _motionTimer = Timer(delay, () {
+      _motionTimer = null;
+      if (mounted) _syncMotion();
     });
   }
 
-  void _stopMotion() {
-    _motionTimer?.cancel();
-    _motionTimer = null;
-  }
-
-  void _publish() {
+  void _publish([Duration? now]) {
     var pose = _base;
-    final moves =
-        !_reduceMotion &&
-        _mood != MascotMood.spooked &&
-        _mood != MascotMood.celebration;
-    if (moves) pose = pose.withMotion(_quantized(_motion.at(_idleClock)));
+    if (_runMotion) {
+      final at = now ?? _clock();
+      pose = pose.withMotion(MascotIdleMotion.quantize(_motion.at(at)));
+    }
     if (pose != _pose.value) _pose.value = pose;
-  }
-
-  MascotMotion _quantized(MascotMotion m) {
-    double snap(double v, double step) => (v / step).round() * step;
-    return MascotMotion(
-      blink: snap(m.blink, _blinkStep),
-      earTwitchLeft: snap(m.earTwitchLeft, _degreeStep),
-      earTwitchRight: snap(m.earTwitchRight, _degreeStep),
-      tailWag: snap(m.tailWag, _degreeStep),
-      breath: snap(m.breath, _breathStep),
-      lookX: snap(m.lookX, _lookStep),
-      lookY: snap(m.lookY, _lookStep),
-    );
   }
 
   @override
@@ -196,13 +224,15 @@ class _KaramukState extends ConsumerState<Karamuk>
         child: SizedBox(
           width: widget.width,
           height: widget.height,
-          child: ValueListenableBuilder<MascotPose>(
-            valueListenable: _pose,
-            builder: (context, pose, _) => CustomPaint(
-              size: Size(widget.width, widget.height),
-              painter: KaramukPainter(pose: pose),
-            ),
-          ),
+          child: _ready
+              ? ValueListenableBuilder<MascotPose>(
+                  valueListenable: _pose,
+                  builder: (context, pose, _) => CustomPaint(
+                    size: Size(widget.width, widget.height),
+                    painter: KaramukPainter(pose: pose),
+                  ),
+                )
+              : null,
         ),
       ),
     );

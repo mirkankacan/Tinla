@@ -31,6 +31,8 @@ Path parseSvgPath(String data) {
       reader.advance();
     } else if (command == null) {
       throw FormatException('Path data must start with a command', data);
+    } else if (command.toUpperCase() == 'Z') {
+      throw FormatException('Numbers after Z are not allowed', data);
     } else if (command == 'M') {
       command = 'L';
     } else if (command == 'm') {
@@ -226,18 +228,42 @@ class SvgPolygonMorph {
     final commands = <String>[];
     final numbers = <double>[];
     for (final match in _token.allMatches(d)) {
-      final letter = match[1];
+      final letter = match[2];
       if (letter != null) {
         if (!'MLZ'.contains(letter)) {
           throw FormatException('Unsupported command "$letter"', d);
         }
         commands.add(letter);
       } else {
-        numbers.add(double.parse(match[2]!));
+        numbers.add(double.parse(match[1]!));
       }
     }
     return (commands: commands, numbers: numbers);
   }
 
-  static final _token = RegExp(r'([A-Za-z])|(-?\d+(?:\.\d+)?)');
+  static final _token = RegExp(
+    r'([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|([A-Za-z])',
+  );
+}
+
+/// The tight bounding box of [path], like an SVG `objectBoundingBox`.
+///
+/// `Path.getBounds` includes the control points of curves; the SVG box does
+/// not, and bounding-box gradients are laid out on it. Samples the outline
+/// every [step] units (0.5 is well below a pixel at the sizes the cat has).
+Rect tightPathBounds(Path path, {double step = 0.5}) {
+  Rect? bounds;
+  void include(Offset point) {
+    bounds = bounds == null
+        ? Rect.fromPoints(point, point)
+        : bounds!.expandToInclude(Rect.fromPoints(point, point));
+  }
+
+  for (final metric in path.computeMetrics()) {
+    for (var distance = 0.0; distance < metric.length; distance += step) {
+      include(metric.getTangentForOffset(distance)!.position);
+    }
+    include(metric.getTangentForOffset(metric.length)!.position);
+  }
+  return bounds ?? path.getBounds();
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/presentation/mascot/mascot_art.dart';
 import 'package:tinla/presentation/mascot/mascot_art_types.dart';
@@ -33,6 +35,49 @@ void main() {
 
     test('an arc is rejected, never silently dropped', () {
       expect(() => parseSvgPath('M0 0A5 5 0 0 1 10 0'), throwsFormatException);
+    });
+
+    test('numbers after Z are refused instead of looping', () {
+      expect(() => parseSvgPath('M0 0L1 1Z1 2'), throwsFormatException);
+      expect(() => parseSvgPath('M0 0L1 1z 3'), throwsFormatException);
+    });
+
+    Rect bounds(String d) => parseSvgPath(d).getBounds();
+
+    test('S reflects the previous cubic control point', () {
+      expect(
+        bounds('M0 0C0 5 10 30 10 0S20 -10 20 0'),
+        bounds('M0 0C0 5 10 30 10 0C10 -30 20 -10 20 0'),
+      );
+    });
+
+    test('T reflects the previous quadratic control point', () {
+      expect(
+        bounds('M0 0Q5 10 10 0T20 0'),
+        bounds('M0 0Q5 10 10 0Q15 -10 20 0'),
+      );
+    });
+
+    test('relative c, s, q and t equal their absolute forms', () {
+      expect(
+        bounds('m1 1c0 10 10 10 10 0s10 -10 10 0'),
+        bounds('M1 1C1 11 11 11 11 1S21 -9 21 1'),
+      );
+      expect(bounds('m1 1q5 10 10 0t10 0'), bounds('M1 1Q6 11 11 1T21 1'));
+    });
+
+    test('exponents and a leading plus are numbers', () {
+      final rect = bounds('M+1e1 0L2E1 5');
+      expect(rect.left, 10);
+      expect(rect.right, 20);
+      expect(bounds('M1.5e0 .5L3 1').left, 1.5);
+    });
+
+    test('a C repeats implicitly', () {
+      expect(
+        bounds('M0 0C0 1 1 1 1 0 2 -1 3 -1 3 0'),
+        bounds('M0 0C0 1 1 1 1 0C2 -1 3 -1 3 0'),
+      );
     });
 
     test('an empty M draws nothing', () {
@@ -72,12 +117,33 @@ void main() {
     });
   });
 
+  group('tightPathBounds', () {
+    test('excludes the control points of a curve', () {
+      final path = parseSvgPath('M0 0Q50 100 100 0');
+      expect(path.getBounds().bottom, 100);
+      final tight = tightPathBounds(path);
+      expect(tight.bottom, closeTo(50, 0.5));
+      expect(tight.left, 0);
+      expect(tight.right, closeTo(100, 1e-6));
+    });
+
+    test('equals the plain bounds for a polygon', () {
+      final path = parseSvgPath('M10 20L30 20L30 50Z');
+      expect(tightPathBounds(path), path.getBounds());
+    });
+  });
+
   group('SvgPolygonMorph', () {
     test('blends the points', () {
       final morph = SvgPolygonMorph('M0 0L10 0L10 10Z', 'M0 0L20 0L20 20Z');
       expect(morph.at(0).getBounds().right, 10);
       expect(morph.at(1).getBounds().right, 20);
       expect(morph.at(0.5).getBounds().bottom, 15);
+    });
+
+    test('exponent numbers blend too', () {
+      final morph = SvgPolygonMorph('M0 0L1e1 0Z', 'M0 0L2E1 0Z');
+      expect(morph.at(0.5).getBounds().right, 15);
     });
 
     test('different structure is refused', () {

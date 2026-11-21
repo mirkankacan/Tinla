@@ -977,17 +977,19 @@ void main() {
       expect(find.byType(Image), findsNothing);
     });
 
-    testWidgets('top-left slot, the row stays 48 dp high', (tester) async {
+    testWidgets('top-left slot, the 48 dp row and the chips do not move', (
+      tester,
+    ) async {
       await _pump(tester, _listening(_guitar));
-      final row = find.ancestor(
-        of: find.byType(Karamuk),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is SizedBox && widget.height == 48,
-        ),
-      );
-      expect(tester.getSize(row.first).height, 48);
+      // Measured from the layout around the cat, not from the box that
+      // holds it: 6 dp padding + 48 dp row + 10 dp gap put the chips at 64.
+      final chip = tester.getRect(find.byKey(const Key('tuning-chip')));
+      expect(chip.top, 6 + 48 + 10);
+      final toggle = tester.getRect(find.byKey(const Key('instrument-guitar')));
+      expect(toggle.center.dy, 6 + 24, reason: 'toggle centred in the row');
       final cat = tester.getRect(find.byType(Karamuk));
       expect(cat.height, 60);
+      expect(cat.center.dy, 6 + 24, reason: 'cat centred on the same row');
       expect(cat.left, lessThan(30));
       expect(
         cat.top,
@@ -1020,13 +1022,8 @@ void main() {
         expect(cat.right, lessThanOrEqualTo(guitar.left));
         expect(cat.overlaps(guitar), isFalse);
         expect(cat.overlaps(baglama), isFalse);
-        final bar = find.ancestor(
-          of: find.byType(Karamuk),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is SizedBox && widget.height == 48,
-          ),
-        );
-        expect(tester.getSize(bar.first).height, 48);
+        final chip = tester.getRect(find.byKey(const Key('tuning-chip')));
+        expect(chip.top, 6 + 48 + 10, reason: 'the bar is still 48 dp');
       });
     }
 

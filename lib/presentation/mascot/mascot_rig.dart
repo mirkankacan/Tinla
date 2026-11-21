@@ -260,7 +260,17 @@ class MascotRig {
             width: oval.$3 * 2,
             height: oval.$4 * 2,
           );
-    final bounds = ovalRect ?? path!.getBounds();
+    final usesBoxGradient =
+        _isBoxGradient(shape.fillGradient) ||
+        _isBoxGradient(shape.strokeGradient);
+    final curved = shape.d != null && _curve.hasMatch(shape.d!);
+    // Box gradients lay out on the tight box of the outline, like SVG; the
+    // control-point box of Path.getBounds would stretch them on curves.
+    final bounds =
+        ovalRect ??
+        (usesBoxGradient && curved
+            ? tightPathBounds(path!)
+            : path!.getBounds());
     Paint? fill;
     if (shape.fill != null) {
       fill = Paint()
@@ -306,7 +316,12 @@ class MascotRig {
     );
   }
 
-  static final _number = RegExp(r'-?\d+(?:\.\d+)?');
+  static final _curve = RegExp('[CcQqSsTt]');
+
+  bool _isBoxGradient(String? id) =>
+      id != null && _gradients[id]!.objectBoundingBox;
+
+  static final _number = RegExp(r'[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?');
 
   static Color _withOpacity(int argb, double opacity) {
     final color = Color(argb);
