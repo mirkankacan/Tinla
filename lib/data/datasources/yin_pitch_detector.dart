@@ -41,12 +41,17 @@ const double _silenceRms = 1e-6;
 /// Lags are limited to `tauMin = floor(sampleRate / 1000)` (the highest
 /// accepted frequency) up to `tauMax = ceil(sampleRate / 55) + 1` (lowest
 /// accepted frequency plus one lag for interpolation), never above half the
-/// window. The search stops as soon as the first dip is resolved, so clean
-/// tones cost a fraction of the worst case (noise, about `tauMax * W`
-/// multiply-adds). An octave guard then checks the CMND around twice the
-/// chosen lag, which is cheap and bounded by tauMax, and prefers it when it is
-/// clearly deeper, so a decayed fundamental under a strong 2nd harmonic is not
-/// read an octave high. All working memory is preallocated and reused.
+/// window. Once the first dip is resolved the loop continues only up to
+/// `min(2 * tau + 3, tauMax)` for the octave guard, which inspects the CMND
+/// around twice the chosen lag and prefers it when it is clearly deeper, so a
+/// decayed fundamental under a strong 2nd harmonic is not read an octave high.
+/// High tones therefore stay cheap, while a low tone (tau near 400) costs up
+/// to about the worst case, roughly twice the unguarded cost (desktop JIT,
+/// 110 Hz sine: 1.7 ms before, 3.2 ms after); noise stays bounded by about
+/// `tauMax * W` multiply-adds. The guard is skipped when twice the lag would
+/// exceed tauMax, which only happens for a fundamental below 55 Hz; such a
+/// tone with a dominant 2nd harmonic reads that harmonic (documented limit).
+/// All working memory is preallocated and reused.
 class YinPitchDetector implements PitchDetector {
   Float64List _signal = Float64List(0);
   Float64List _normalized = Float64List(0);
@@ -124,9 +129,10 @@ class YinPitchDetector implements PitchDetector {
         chosenLag = lag;
       } else {
         // The dip passed its local minimum: the period is resolved. Keep
-        // computing only up to the octave guard's search range.
+        // computing up to the octave guard's search range plus one lag, so
+        // the interpolation neighbour of its best lag is always fresh.
         resolved = true;
-        lastLag = min(2 * chosenLag + _octaveSearchRadius, tauMax);
+        lastLag = min(2 * chosenLag + _octaveSearchRadius + 1, tauMax);
       }
     }
 
@@ -156,7 +162,8 @@ class YinPitchDetector implements PitchDetector {
       return lag;
     }
     var best = first;
-    for (var candidate = first + 1; candidate <= lastLag; candidate++) {
+    final last = min(2 * lag + _octaveSearchRadius, lastLag);
+    for (var candidate = first + 1; candidate <= last; candidate++) {
       if (normalized[candidate] < normalized[best]) {
         best = candidate;
       }

@@ -222,17 +222,37 @@ void main() {
   });
 
   group('octave guard', () {
-    final weakFundamentals = <List<double>>[
+    // Odd harmonics are inverted at half the period, so these read the
+    // fundamental even without the guard: regression cases only.
+    final regressionHarmonics = <List<double>>[
       [0.25, 1.0, 0.6],
       [0.4, 1.0, 0.2],
       [0.15, 1.0, 0.5, 0.3],
+    ];
+    // Even harmonics agree at half the period: these need the guard.
+    final weakFundamentals = <List<double>>[
       [0.25, 1.0],
       [0.15, 1.0, 0.0, 0.3],
       [0.1, 1.0, 0.0, 0.5, 0.0, 0.2],
     ];
     for (final frequency in [82.41, 110.0]) {
+      for (final harmonics in regressionHarmonics) {
+        test('regression: $frequency Hz with odd harmonics $harmonics',
+            () async {
+          final reading = await YinPitchDetector().detect(
+            synthTone(
+              frequency: frequency,
+              sampleCount: window,
+              harmonics: harmonics,
+            ),
+            44100,
+          );
+          expect(reading!.frequency, closeTo(frequency, 0.5));
+        });
+      }
       for (final harmonics in weakFundamentals) {
-        test('$frequency Hz with harmonics $harmonics reads the fundamental',
+        test('guard: $frequency Hz with harmonics $harmonics reads the '
+            'fundamental',
             () async {
           final reading = await YinPitchDetector().detect(
             synthTone(
@@ -283,6 +303,93 @@ void main() {
         }
       });
     }
+
+    test('48 kHz weak-fundamental 82.41 Hz reads the fundamental', () async {
+      final reading = await YinPitchDetector().detect(
+        synthTone(
+          frequency: 82.41,
+          sampleCount: 4096,
+          sampleRate: 48000,
+          harmonics: const [0.2, 1.0],
+        ),
+        48000,
+      );
+      expect(reading!.frequency, closeTo(82.41, 0.5));
+    });
+
+    test('documented limit: a 50 Hz fundamental under a dominant 2nd '
+        'harmonic reads 100 Hz (guard range ends at 55 Hz)', () async {
+      final reading = await YinPitchDetector().detect(
+        synthTone(
+          frequency: 50,
+          sampleCount: 8192,
+          harmonics: const [0.2, 1.0],
+        ),
+        44100,
+      );
+      expect(reading!.frequency, closeTo(100, 1.0));
+    });
+
+    for (final frequency in [110.0, 146.83]) {
+      test('a pure $frequency Hz tone with 1-5% seeded noise is not folded',
+          () async {
+        for (final noiseAmplitude in [0.01, 0.03, 0.05]) {
+          for (var seed = 0; seed < 20; seed++) {
+            final random = Random(seed);
+            final tone = synthTone(frequency: frequency, sampleCount: window);
+            // Band-limited-ish noise: a 4-sample moving average of white noise.
+            final white = List<double>.generate(
+              window + 3,
+              (_) => random.nextDouble() * 2 - 1,
+            );
+            for (var index = 0; index < window; index++) {
+              final smooth = (white[index] +
+                      white[index + 1] +
+                      white[index + 2] +
+                      white[index + 3]) /
+                  4;
+              tone[index] += smooth * noiseAmplitude * 2;
+            }
+            final reading = await YinPitchDetector().detect(tone, 44100);
+            expect(
+              reading!.frequency,
+              closeTo(frequency, 1.0),
+              reason: 'noise $noiseAmplitude seed $seed',
+            );
+          }
+        }
+      });
+    }
+
+    test('stale buffer contents never change the result', () async {
+      // A slightly inharmonic 2nd partial pushes the folded lag towards the
+      // edge of the guard window; the result must not depend on call history.
+      Float32List stretched(double stretch) {
+        final tone = Float32List(window);
+        for (var index = 0; index < window; index++) {
+          final time = index / 44100;
+          tone[index] = (0.2 * sin(2 * pi * 82.41 * time) +
+                  sin(2 * pi * 2 * 82.41 * stretch * time)) *
+              0.3;
+        }
+        return tone;
+      }
+
+      final random = Random(5);
+      final dirty = Float32List.fromList(
+        List<double>.generate(window, (_) => random.nextDouble() - 0.5),
+      );
+      final other = synthTone(frequency: 300, sampleCount: window);
+      for (var step = 0; step <= 40; step++) {
+        final tone = stretched(1.0 + step * 0.0005);
+        final fresh = await YinPitchDetector().detect(tone, 44100);
+        final used = YinPitchDetector();
+        await used.detect(step.isEven ? dirty : other, 44100);
+        final reused = await used.detect(tone, 44100);
+        expect(reused?.frequency, fresh?.frequency, reason: 'step $step');
+        expect(reused?.clarity, fresh?.clarity, reason: 'step $step');
+      }
+    });
   });
 
   group('argument validation', () {
