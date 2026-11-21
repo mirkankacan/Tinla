@@ -11,6 +11,15 @@ import 'turkish_case.dart';
 /// Time the lit, in-tune and done styles take to settle.
 const headstockTransition = Duration(milliseconds: 120);
 
+/// Check mark on a done baglama plate, relative to the plate's top left.
+const _checkStart = Offset(14, 9);
+const _checkFoot = Offset(18, 13);
+const _checkEnd = Offset(27, 4);
+
+/// Alpha of the fill and of the outline of the kısa sap frame.
+const _frameFillAlpha = 0.1;
+const _frameStrokeAlpha = 0.55;
+
 const _courseNames = ['Alt', 'Orta', 'Üst'];
 const _minTouchTarget = 48.0;
 const _maxScale = 1.25;
@@ -424,8 +433,14 @@ class _HeadstockPainter extends CustomPainter {
       const Radius.circular(4),
     );
     canvas
-      ..drawRRect(frame, Paint()..color = colors.copper.withValues(alpha: 0.1))
-      ..drawRRect(frame, _stroke(colors.copper.withValues(alpha: 0.55), 2));
+      ..drawRRect(
+        frame,
+        Paint()..color = colors.copper.withValues(alpha: _frameFillAlpha),
+      )
+      ..drawRRect(
+        frame,
+        _stroke(colors.copper.withValues(alpha: _frameStrokeAlpha), 2),
+      );
   }
 
   void _paintBands(Canvas canvas) {
@@ -466,7 +481,7 @@ class _HeadstockPainter extends CustomPainter {
     for (final dot in geometry.inlays) {
       canvas.drawCircle(
         dot,
-        geometry.inlayRadius,
+        HeadstockGeometry.inlayRadius,
         Paint()..color = colors.copperLight,
       );
     }
@@ -516,7 +531,7 @@ class _HeadstockPainter extends CustomPainter {
           line,
           _stroke(
             colors.copperGlow.withValues(alpha: level.ok),
-            geometry.underlayWidth,
+            HeadstockGeometry.underlayWidth,
             cap: StrokeCap.round,
           ),
         );
@@ -622,9 +637,15 @@ class _HeadstockPainter extends CustomPainter {
     if (!_isGuitar && level.done > 0) {
       canvas.drawPath(
         Path()
-          ..moveTo(peg.plate.left + 14, peg.plate.top + 9)
-          ..lineTo(peg.plate.left + 18, peg.plate.top + 13)
-          ..lineTo(peg.plate.left + 27, peg.plate.top + 4),
+          ..moveTo(
+            peg.plate.left + _checkStart.dx,
+            peg.plate.top + _checkStart.dy,
+          )
+          ..lineTo(
+            peg.plate.left + _checkFoot.dx,
+            peg.plate.top + _checkFoot.dy,
+          )
+          ..lineTo(peg.plate.left + _checkEnd.dx, peg.plate.top + _checkEnd.dy),
         _stroke(
           colors.doneLetter.withValues(alpha: level.done),
           3,

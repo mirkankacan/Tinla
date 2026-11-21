@@ -86,10 +86,10 @@ class HeadstockGeometry {
   final List<Offset> inlays;
 
   /// Width of the flat underlay stroke below a green line on the solid neck.
-  double get underlayWidth => 9;
+  static const underlayWidth = 9.0;
 
   /// Radius of an inlay dot.
-  double get inlayRadius => 4.5;
+  static const inlayRadius = 4.5;
 
   /// True for the solid, copper-filled neck (kısa sap); false for the outline.
   final bool solid;

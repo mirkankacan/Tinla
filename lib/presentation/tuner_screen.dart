@@ -25,6 +25,15 @@ import 'turkish_case.dart';
 const _sidePadding = 20.0;
 const _topBarHeight = 48.0;
 const _chipsGap = 10.0;
+
+/// The tuner is a fixed-height instrument screen: cap system text scaling so
+/// the chips, the toggles and the top bar keep fitting at 320 dp.
+const _maxTextScale = 1.15;
+const _chipPaddingVertical = 6.0;
+
+/// Sap chip: toggle row height (the touch target) and its side inset.
+const _sapToggleHeight = 48.0;
+const _sapToggleInset = 8.0;
 const _chipsHeight = 57.0;
 
 /// Taller row for baglama: the Sap chip holds a 48 dp toggle under its label.
@@ -181,7 +190,12 @@ class _TunerBody extends StatelessWidget {
   final TunerNotifier notifier;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: _maxTextScale,
+    child: Builder(builder: _buildContent),
+  );
+
+  Widget _buildContent(BuildContext context) {
     final match = view.match;
     final isBaglama = view.tuning.instrument == Instrument.baglama;
     return LayoutBuilder(
@@ -286,20 +300,26 @@ class _TopBar extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        ExcludeSemantics(
-          child: SizedBox(
-            width: 50,
-            height: _topBarHeight,
-            child: OverflowBox(
+        Flexible(
+          child: ExcludeSemantics(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              maxWidth: _markSize,
-              maxHeight: _markSize,
-              child: Transform.translate(
-                offset: const Offset(_markShift, 0),
-                child: Image.asset(
-                  _markImage,
-                  width: _markSize,
-                  height: _markSize,
+              child: SizedBox(
+                width: 50,
+                height: _topBarHeight,
+                child: OverflowBox(
+                  alignment: Alignment.centerLeft,
+                  maxWidth: _markSize,
+                  maxHeight: _markSize,
+                  child: Transform.translate(
+                    offset: const Offset(_markShift, 0),
+                    child: Image.asset(
+                      _markImage,
+                      width: _markSize,
+                      height: _markSize,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -368,6 +388,7 @@ class _SapChip extends StatelessWidget {
               child: Semantics(
                 button: true,
                 label: 'Sap ayarı',
+                onTap: onOpenSheet,
                 excludeSemantics: true,
                 child: CustomPaint(
                   key: const Key('sap-underline'),
@@ -402,10 +423,10 @@ class _SapChip extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 8,
-              right: 8,
+              left: _sapToggleInset,
+              right: _sapToggleInset,
               bottom: 0,
-              height: 48,
+              height: _sapToggleHeight,
               child: SegmentedToggle<SazSize>(
                 subtle: true,
                 options: const [
@@ -508,7 +529,10 @@ class _Chip extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: _chipPaddingVertical,
+          ),
           decoration: BoxDecoration(
             color: colors.surfaceRaised,
             border: Border.all(color: colors.border, width: 2),

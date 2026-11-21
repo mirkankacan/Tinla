@@ -66,6 +66,7 @@ class SegmentedToggle<T> extends StatelessWidget {
                   button: true,
                   selected: option.value == selected,
                   label: option.label,
+                  onTap: () => onSelect(option.value),
                   excludeSemantics: true,
                   child: GestureDetector(
                     key: option.key,

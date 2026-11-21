@@ -35,13 +35,21 @@ extension on _Calls {
   /// The faint frame of the solid neck: a fill and a stroke, copper tinted.
   List<(RRect, Paint)> get frames => [
     for (final (rrect, paint) in rrects)
-      if (rrect.width > 340 && rrect.height > 300) (rrect, paint),
+      if (rrect.outerRect == const Rect.fromLTRB(1, 1, 349, 389))
+        (rrect, paint),
   ];
 }
 
+/// The filled head-and-neck path: its bounds are exactly a baglama outline at
+/// a 390 design height.
+bool _isNeckPath(Path path) => [
+  HeadstockGeometry.baglama,
+  HeadstockGeometry.baglamaKisa,
+].any((geometry) => geometry.headOutline(390).getBounds() == path.getBounds());
+
 Color? _headFill(_Calls calls) {
   for (final (path, paint) in calls.paths) {
-    if (paint.style == PaintingStyle.fill && path.getBounds().height > 300) {
+    if (paint.style == PaintingStyle.fill && _isNeckPath(path)) {
       return paint.color;
     }
   }
@@ -50,9 +58,7 @@ Color? _headFill(_Calls calls) {
 
 Path _headFillPath(_Calls calls) => calls.paths
     .firstWhere(
-      (entry) =>
-          entry.$2.style == PaintingStyle.fill &&
-          entry.$1.getBounds().height > 300,
+      (entry) => entry.$2.style == PaintingStyle.fill && _isNeckPath(entry.$1),
     )
     .$1;
 
@@ -384,6 +390,36 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(painterOf(tester).shouldRepaint(locked), isTrue);
+    });
+  });
+
+  group('instrument and size switches', () {
+    testWidgets('baglama -> guitar and back in one pump does not throw', (
+      tester,
+    ) async {
+      await _pump(tester, tuning: _baglama, detected: 2, done: {1});
+      await tester.pumpWidget(_app(tuning: _guitar, detected: 4, done: {0}));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(_app(tuning: _baglama, detected: 1));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('band-2')), findsOneWidget);
+    });
+
+    testWidgets('shouldRepaint is true when only the sap size changes', (
+      tester,
+    ) async {
+      CustomPainter painterOf() => tester
+          .widget<CustomPaint>(find.byKey(const Key('headstock-canvas')))
+          .painter!;
+      await _pump(tester, tuning: _baglama, sazSize: SazSize.uzunSap);
+      final before = painterOf();
+      await tester.pumpWidget(_app(tuning: _baglama, sazSize: SazSize.kisaSap));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(painterOf().shouldRepaint(before), isTrue);
     });
   });
 

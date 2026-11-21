@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -469,6 +471,63 @@ void main() {
       expect(fake.notifier.calls.last, 'selectSazSize(kisaSap)');
       _expectTouchTarget(tester, find.byKey(const Key('sap-plus')));
       _expectTouchTarget(tester, find.byKey(const Key('sap-minus')));
+    });
+
+    testWidgets('the label is a semantics button that opens the sheet', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _listening(_baglama));
+      final node = tester.getSemantics(find.bySemanticsLabel('Sap ayarı'));
+      // ignore: deprecated_member_use
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      tester.semantics.tap(find.semantics.byLabel('Sap ayarı'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sap-plus')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the toggle exposes labels and the selected size', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _listening(_baglama));
+      final uzun = tester.getSemantics(find.bySemanticsLabel('Uzun'));
+      final kisa = tester.getSemantics(find.bySemanticsLabel('Kısa'));
+      expect(uzun.flagsCollection.isSelected, Tristate.isTrue);
+      expect(kisa.flagsCollection.isSelected, Tristate.isFalse);
+      expect(uzun.flagsCollection.isButton, isTrue);
+      expect(kisa.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('fits 320 dp at text scale 1.3 with a 48 dp toggle', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final notifier = FakeTunerNotifier(
+        _listening(
+          _baglama.transposedBy(5),
+          saz: const SazSettings(size: SazSize.kisaSap),
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [tunerProvider.overrideWith(() => notifier)],
+          child: MaterialApp(
+            theme: buildTunerTheme(),
+            home: const TunerScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      _expectTouchTarget(tester, find.byKey(const Key('sap-toggle-uzunSap')));
+      _expectTouchTarget(tester, find.byKey(const Key('sap-toggle-kisaSap')));
     });
 
     testWidgets('the label carries a chevron and a dashed underline', (
