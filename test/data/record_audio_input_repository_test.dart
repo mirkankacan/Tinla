@@ -33,6 +33,28 @@ class FakeRecorderGateway implements RecorderGateway {
   }
 }
 
+/// Gateway whose start completes only when the test says so, and which records
+/// the order of start-completed / stop events.
+class LateStartRecorderGateway implements RecorderGateway {
+  final startCompleter = Completer<Stream<Uint8List>>();
+  final events = <String>[];
+
+  @override
+  Future<Stream<Uint8List>> startPcm16Stream({
+    required int sampleRate,
+    required int channelCount,
+  }) async {
+    final stream = await startCompleter.future;
+    events.add('started');
+    return stream;
+  }
+
+  @override
+  Future<void> stop() async {
+    events.add('stop');
+  }
+}
+
 Uint8List silence(int sampleCount) => Uint8List(sampleCount * 2);
 
 Future<void> pump() => Future<void>.delayed(Duration.zero);
@@ -200,5 +222,43 @@ void main() {
 
     expect(done, isTrue);
     expect(gateway.stopCount, 1);
+  });
+
+  group('cancelled while the recorder is still starting', () {
+    late LateStartRecorderGateway lateGateway;
+    late RecordAudioInputRepository lateRepository;
+
+    setUp(() {
+      lateGateway = LateStartRecorderGateway();
+      lateRepository = RecordAudioInputRepository(lateGateway);
+    });
+
+    test('cancel before start completes leaves no recorder running', () async {
+      final subscription = lateRepository.windows().listen((_) {});
+      await pump();
+
+      await subscription.cancel();
+      lateGateway.startCompleter.complete(const Stream<Uint8List>.empty());
+      await pump();
+
+      expect(lateGateway.events, contains('started'));
+      expect(lateGateway.events.last, 'stop');
+      expect(lateGateway.events.indexOf('started'),
+          lessThan(lateGateway.events.lastIndexOf('stop')));
+    });
+
+    test('stop() before start completes leaves no recorder running', () async {
+      lateRepository.windows().listen((_) {});
+      await pump();
+
+      await lateRepository.stop();
+      lateGateway.startCompleter.complete(const Stream<Uint8List>.empty());
+      await pump();
+
+      expect(lateGateway.events, contains('started'));
+      expect(lateGateway.events.last, 'stop');
+      expect(lateGateway.events.indexOf('started'),
+          lessThan(lateGateway.events.lastIndexOf('stop')));
+    });
   });
 }

@@ -45,6 +45,7 @@ class RecordAudioInputRepository implements AudioInputRepository {
         channelCount: _channelCount,
       );
     } on Object catch (error, stackTrace) {
+      // Forwarded to the stream consumer below, not silenced.
       // Not started, so nothing to stop: report the failure and free the slot.
       _recorderRunning = false;
       if (identical(_active, controller)) _active = null;
@@ -52,7 +53,12 @@ class RecordAudioInputRepository implements AudioInputRepository {
       await controller.close();
       return;
     }
-    if (!identical(_active, controller)) return; // cancelled while starting
+    if (!identical(_active, controller)) {
+      // Cancelled while starting: _shutdown's stop() ran before the recorder
+      // was actually up, so stop it now (gateway stop() is idempotent).
+      await _gateway.stop();
+      return;
+    }
     _source = windowPcm16(bytes).listen(
       controller.add,
       onError: controller.addError,

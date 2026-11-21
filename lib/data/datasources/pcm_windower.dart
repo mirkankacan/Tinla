@@ -5,6 +5,7 @@ import 'audio_format.dart';
 
 const double _int16Scale = 32768;
 const int _int16Range = 65536;
+const int _int16SignThreshold = 32768;
 
 /// Cuts little-endian PCM16 [chunks] into [windowSize]-sample windows of floats
 /// in [-1, 1), advancing by [hopSize] samples.
@@ -28,12 +29,13 @@ Stream<Float32List> windowPcm16(Stream<Uint8List> chunks) {
         continue;
       }
       var sample = lowByte! | (byte << 8);
-      if (sample >= _int16Range ~/ 2) sample -= _int16Range;
+      if (sample >= _int16SignThreshold) sample -= _int16Range;
       lowByte = null;
       buffer[filled++] = sample / _int16Scale;
 
       if (filled == windowSize) {
         controller.add(Float32List.fromList(buffer));
+        // setRange handles the overlapping (memmove-style) copy correctly.
         buffer.setRange(0, windowSize - hopSize, buffer, hopSize);
         filled = windowSize - hopSize;
       }
