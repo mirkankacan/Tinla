@@ -444,6 +444,7 @@ void main() {
         PitchSmoother(
           acquisitionFrames: frames,
           acquisitionToleranceCents: tolerance,
+          warmMemoryFrames: 0,
         );
 
     double centsUp(double frequency, double cents) =>
@@ -708,18 +709,198 @@ void main() {
       }
     });
 
-    test('the lock drops after the dropout and needs the frames again', () {
-      final smoother = PitchSmoother();
-      feed(smoother, List.filled(defaultAcquisitionFrames, 110.0));
+    test(
+      'the lock drops after the dropout and a far pitch needs all frames',
+      () {
+        final smoother = PitchSmoother();
+        feed(smoother, List.filled(defaultAcquisitionFrames, 110.0));
+        for (var i = 0; i < 6; i++) {
+          smoother.add(null);
+        }
+        // 165 Hz is a fifth away from the remembered 110 Hz: no warm start.
+        final outputs = feed(
+          smoother,
+          List.filled(defaultAcquisitionFrames, 165.0),
+        );
+        expect(
+          outputs.take(defaultAcquisitionFrames - 1),
+          everyElement(isNull),
+        );
+        expect(outputs.last, 165.0);
+      },
+    );
+  });
+
+  group('warm re-acquisition', () {
+    double centsUp(double frequency, double cents) =>
+        frequency * math.pow(2, cents / 1200);
+
+    PitchSmoother lockedAt110({int memory = 110}) {
+      final smoother = PitchSmoother(warmMemoryFrames: memory);
+      // A string rings: the lock must outlast warmMinLockFrames to count.
+      for (var i = 0; i < defaultWarmMinLockFrames + 4; i++) {
+        smoother.add(_reading(110));
+      }
+      return smoother;
+    }
+
+    void dropout(PitchSmoother smoother) {
       for (var i = 0; i < 6; i++) {
         smoother.add(null);
       }
-      final outputs = feed(
-        smoother,
-        List.filled(defaultAcquisitionFrames, 110.0),
+    }
+
+    List<double?> feed(PitchSmoother smoother, double frequency, int count) => [
+      for (var i = 0; i < count; i++) smoother.add(_reading(frequency)),
+    ];
+
+    test('constants', () {
+      expect(defaultWarmAcquisitionFrames, 2);
+      expect(defaultWarmToleranceCents, 50.0);
+      expect(defaultWarmMemoryFrames, 110);
+      expect(defaultWarmMinLockFrames, 12);
+    });
+
+    test('after a dropout the same pitch needs only the warm frames', () {
+      final smoother = lockedAt110();
+      dropout(smoother);
+      final outputs = feed(smoother, centsUp(110, 20), 3);
+      expect(outputs[0], isNull);
+      expect(outputs[1], closeTo(centsUp(110, 20), 1e-9));
+      expect(outputs[2], isNotNull);
+    });
+
+    test('after a new pluck (level jump) the same pitch warm starts too', () {
+      final smoother = lockedAt110();
+      expect(smoother.add(_reading(110, level: 0.5)), isNull);
+      expect(smoother.startedNewSound, isTrue);
+      expect(smoother.add(_reading(110, level: 0.5)), 110.0);
+    });
+
+    test(
+      'a pitch just inside the warm band warm starts, outside it is cold',
+      () {
+        for (final (cents, warm) in [(49.0, true), (51.0, false)]) {
+          final smoother = lockedAt110();
+          dropout(smoother);
+          final outputs = feed(smoother, centsUp(110, cents), 2);
+          expect(outputs.last != null, warm, reason: '$cents cents');
+          // The cold rule is unchanged: the full frames lock it.
+          final more = feed(smoother, centsUp(110, cents), 3);
+          expect(more.last, isNotNull);
+        }
+      },
+    );
+
+    test('two unstable frames near the remembered pitch do not lock', () {
+      final smoother = lockedAt110();
+      dropout(smoother);
+      // 30 cents apart: beyond the acquisition tolerance of 6 cents.
+      expect(smoother.add(_reading(centsUp(110, -15))), isNull);
+      expect(smoother.add(_reading(centsUp(110, 15))), isNull);
+    });
+
+    test('speech jumping around the remembered pitch never locks', () {
+      // Consecutive frames at least 20 cents apart: a pair within the 6 cent
+      // tolerance would lock (the known warm start risk, see the report).
+      final smoother = lockedAt110();
+      dropout(smoother);
+      const pattern = [-40.0, 0.0, 40.0, -20.0, 20.0];
+      for (var i = 0; i < 60; i++) {
+        final frame = centsUp(110, pattern[i % pattern.length]);
+        expect(smoother.add(_reading(frame)), isNull, reason: 'frame $i');
+      }
+    });
+
+    test('known risk: two steady frames near the remembered pitch lock', () {
+      final smoother = lockedAt110();
+      dropout(smoother);
+      smoother.add(_reading(centsUp(110, 30)));
+      expect(smoother.add(_reading(centsUp(110, 32))), isNotNull);
+    });
+
+    test('the memory lasts warmMemoryFrames after the lock ended', () {
+      for (final (gap, warm) in [(8, true), (9, false)]) {
+        // The dropout frame is frame 0; the lock may form on frame <= 10.
+        final smoother = lockedAt110(memory: 10);
+        dropout(smoother);
+        for (var i = 0; i < gap; i++) {
+          smoother.add(null);
+        }
+        final outputs = feed(smoother, 110, 2);
+        expect(outputs.last != null, warm, reason: 'gap $gap');
+      }
+    });
+
+    test('a short lock (voice) is not remembered', () {
+      final smoother = PitchSmoother();
+      feed(smoother, 110, defaultWarmMinLockFrames + 2);
+      // A second, short lock after a dropout: 5 frames, then lost.
+      dropout(smoother);
+      feed(smoother, 220, defaultAcquisitionFrames);
+      dropout(smoother);
+      // Nothing remembered from the short 220 Hz lock; the old 110 Hz memory
+      // is kept: 220 is cold, 110 is warm.
+      expect(feed(smoother, 220, 2).last, isNull);
+      final other = PitchSmoother();
+      feed(other, 110, defaultWarmMinLockFrames - 2);
+      dropout(other);
+      expect(feed(other, 110, 2).last, isNull);
+    });
+
+    test('a short lock keeps the older memory', () {
+      final smoother = lockedAt110();
+      dropout(smoother);
+      feed(smoother, 165, defaultAcquisitionFrames);
+      dropout(smoother);
+      expect(feed(smoother, 110, 2).last, isNotNull);
+    });
+
+    test('a pitch that never locked leaves nothing to remember', () {
+      final smoother = PitchSmoother();
+      for (var i = 0; i < defaultAcquisitionFrames - 1; i++) {
+        smoother.add(_reading(110));
+      }
+      dropout(smoother);
+      expect(feed(smoother, 110, 2).last, isNull);
+    });
+
+    test('reset forgets the remembered pitch', () {
+      final smoother = lockedAt110()..reset();
+      expect(feed(smoother, 110, 2).last, isNull);
+    });
+
+    test('warmMemoryFrames 0 turns the warm start off', () {
+      final smoother = lockedAt110(memory: 0);
+      dropout(smoother);
+      expect(feed(smoother, 110, 2).last, isNull);
+    });
+
+    test('the pitch to remember is the last locked median', () {
+      final smoother = lockedAt110();
+      // The pitch drifts to 140 cents up while locked (slow glide), then lost.
+      for (var i = 1; i <= 14; i++) {
+        smoother.add(_reading(centsUp(110, 10.0 * i)));
+      }
+      dropout(smoother);
+      // Near the new pitch: warm. Near the old pitch (110): cold.
+      expect(feed(smoother, centsUp(110, 135), 2).last, isNotNull);
+      final other = lockedAt110();
+      for (var i = 1; i <= 14; i++) {
+        other.add(_reading(centsUp(110, 10.0 * i)));
+      }
+      dropout(other);
+      expect(feed(other, 110, 2).last, isNull);
+    });
+
+    test('constructor validates the warm parameters', () {
+      expect(
+        () => PitchSmoother(warmAcquisitionFrames: 0),
+        throwsArgumentError,
       );
-      expect(outputs.take(defaultAcquisitionFrames - 1), everyElement(isNull));
-      expect(outputs.last, 110.0);
+      expect(() => PitchSmoother(warmToleranceCents: 0), throwsArgumentError);
+      expect(() => PitchSmoother(warmMemoryFrames: -1), throwsArgumentError);
+      expect(() => PitchSmoother(warmMinLockFrames: -1), throwsArgumentError);
     });
   });
 }

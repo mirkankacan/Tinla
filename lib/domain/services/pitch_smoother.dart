@@ -52,15 +52,15 @@ const newNoteLevelRatio = 1.25;
 ///
 /// The two ratios have different jobs. [newNoteLevelRatio] decides when the
 /// smoother must acquire a pitch afresh: low, because speech and humming have
-/// to lose the lock. This one decides when the old reading is stale and the
-/// screen must not keep showing it ([PitchSmoother.startedNewSound]): higher,
-/// so a small wobble in a ringing string keeps the held reading on screen (the
-/// hold lasts 22 frames, re-acquisition about 5) instead of flickering.
+/// to lose the lock. This one marks a real pluck ([PitchSmoother.startedNewSound]):
+/// the notifier then starts the display hold over, so the previous reading
+/// stays on screen, faded, until the new lock replaces it (plucking the same
+/// string again continues from the previous reading), while a small wobble in
+/// a ringing string does not touch the hold.
 ///
-/// Evidence (private recordings, display simulation over 38 plucks): ratio
-/// 1.25 gives 12 blank flickers mid-ring, 1.5 gives 6, 2.0 gives 4 but leaves
-/// the previous string on screen for 5 frames after a soft real pluck (1.7x),
-/// 3.0 leaves it for 26 frames. 1.5 and 1.7 show no stale string at all.
+/// Evidence (private recordings, display simulation over 38 plucks): 1.5 and
+/// 1.7 restart the hold at every real pluck, 2.0 misses a soft pluck (1.7x)
+/// over a ring, 3.0 misses many.
 const newPluckLevelRatio = 1.5;
 
 /// Octave correction needs at least this many accepted readings of history, so
@@ -86,6 +86,36 @@ const defaultAcquisitionFrames = 5;
 /// How far (in cents) each acquisition frame may lie from the median of the
 /// acquisition frames (so the extremes can be up to twice this apart).
 const defaultAcquisitionToleranceCents = 6.0;
+
+/// Frames that must agree to lock again on the pitch that was just lost.
+///
+/// Plucking the same string again is not a new note: after a lock ended, a
+/// pitch within [defaultWarmToleranceCents] of the remembered one needs only
+/// this many stable frames instead of [defaultAcquisitionFrames].
+///
+/// Evidence (private recordings, not in the repo): repeating a real pluck 5
+/// times with 1 to 3 s gaps cut the median onset latency from 279 to 139 ms;
+/// the user's voice recording still emits 7 of 129 voice frames. Risk: a
+/// steady hum or vowel at the string's own pitch locks within 2 frames right
+/// after that string was plucked (hum shifted onto the remembered pitch: 205
+/// of 354 frames instead of 54; 3 warm frames give 106 at a median latency of
+/// 186 ms).
+const defaultWarmAcquisitionFrames = 2;
+
+/// How close (in cents) a pitch must be to the remembered one to warm start;
+/// the same family as [continuationToleranceCents].
+const defaultWarmToleranceCents = 50.0;
+
+/// How many frames (about 46 ms each) the last locked pitch is remembered
+/// after its lock ended: 110 frames are about 5 s (65 frames lost 47 ms of the
+/// median repeat latency, 40 frames 93 ms).
+const defaultWarmMemoryFrames = 110;
+
+/// A lock is only remembered when it lasted this many frames: a string rings
+/// for a second or more, a hummed or spoken sound only briefly. 12 to 20 give
+/// the same result on the recordings (voice back to 7 of 129 frames); 0 gives
+/// 19.
+const defaultWarmMinLockFrames = 12;
 
 /// Once locked, an accepted frame within this many cents of the median
 /// continues the lock (a peg being turned moves the pitch quickly); a frame
@@ -121,7 +151,39 @@ class PitchSmoother {
     this.dropoutFrames = 6,
     this.acquisitionFrames = defaultAcquisitionFrames,
     this.acquisitionToleranceCents = defaultAcquisitionToleranceCents,
+    this.warmAcquisitionFrames = defaultWarmAcquisitionFrames,
+    this.warmToleranceCents = defaultWarmToleranceCents,
+    this.warmMemoryFrames = defaultWarmMemoryFrames,
+    this.warmMinLockFrames = defaultWarmMinLockFrames,
   }) {
+    if (warmAcquisitionFrames < 1) {
+      throw ArgumentError.value(
+        warmAcquisitionFrames,
+        'warmAcquisitionFrames',
+        'must be > 0',
+      );
+    }
+    if (warmToleranceCents <= 0) {
+      throw ArgumentError.value(
+        warmToleranceCents,
+        'warmToleranceCents',
+        'must be > 0',
+      );
+    }
+    if (warmMinLockFrames < 0) {
+      throw ArgumentError.value(
+        warmMinLockFrames,
+        'warmMinLockFrames',
+        'must be >= 0',
+      );
+    }
+    if (warmMemoryFrames < 0) {
+      throw ArgumentError.value(
+        warmMemoryFrames,
+        'warmMemoryFrames',
+        'must be >= 0 (0 turns the warm start off)',
+      );
+    }
     if (acquisitionFrames < 1) {
       throw ArgumentError.value(
         acquisitionFrames,
@@ -161,16 +223,33 @@ class PitchSmoother {
   /// Maximum distance of those frames from their median, in cents.
   final double acquisitionToleranceCents;
 
+  /// Stable frames needed to lock again near the remembered pitch.
+  final int warmAcquisitionFrames;
+
+  /// Maximum distance of that pitch from the remembered one, in cents.
+  final double warmToleranceCents;
+
+  /// Frames the pitch of an ended lock stays remembered (0 = never).
+  final int warmMemoryFrames;
+
+  /// A lock must have lasted this many frames to be remembered.
+  final int warmMinLockFrames;
+
   final NoiseFloorTracker _noiseFloor = NoiseFloorTracker();
   final Queue<double> _accepted = Queue<double>();
   final Queue<double> _pending = Queue<double>();
   var _rejectedInARow = 0;
   double? _lastLevel;
 
+  /// Median of the lock that ended last, and frames since it ended.
+  double? _remembered;
+  var _framesSinceLockEnd = 0;
+  var _lockedFrames = 0;
+
   /// True when the last [add] saw the level rise by [newPluckLevelRatio] over
-  /// the previous frame (to a level above the gate): a real pluck began and the
-  /// old reading is stale. A smaller rise (down to [newNoteLevelRatio]) drops
-  /// the lock of an accepted frame but does not set this.
+  /// the previous frame (to a level above the gate): a real pluck began. A
+  /// smaller rise (down to [newNoteLevelRatio]) drops the lock of an accepted
+  /// frame but does not set this.
   bool get startedNewSound => _startedNewSound;
   var _startedNewSound = false;
 
@@ -191,6 +270,7 @@ class PitchSmoother {
   /// [level] is the window RMS; it defaults to `reading.level` and must be
   /// passed when there is no reading, so silent frames still teach the floor.
   double? add(PitchReading? reading, {double? level}) {
+    if (_remembered != null) _framesSinceLockEnd++;
     final frameLevel = level ?? reading?.level;
     _startedNewSound = _isPluck(frameLevel);
     if (frameLevel != null && frameLevel.isFinite) {
@@ -215,6 +295,7 @@ class PitchSmoother {
       return _miss();
     }
     _rejectedInARow = 0;
+    _lockedFrames++;
     _accepted.addLast(mapped);
     while (_accepted.length > windowSize) {
       _accepted.removeFirst();
@@ -226,11 +307,17 @@ class PitchSmoother {
   void reset() {
     _noiseFloor.reset();
     _clearHistory();
+    _remembered = null;
     _previousFrameLevel = null;
     _rejectedInARow = 0;
   }
 
   void _clearHistory() {
+    if (_accepted.isNotEmpty && _lockedFrames >= warmMinLockFrames) {
+      _remembered = _median();
+      _framesSinceLockEnd = 0;
+    }
+    _lockedFrames = 0;
     _accepted.clear();
     _pending.clear();
     _lastLevel = null;
@@ -255,14 +342,39 @@ class PitchSmoother {
     _rejectedInARow = 0;
     _pending.addLast(frequency);
     if (_pending.length > acquisitionFrames) _pending.removeFirst();
+    final remembered = _remembered;
+    if (remembered != null) {
+      if (_framesSinceLockEnd > warmMemoryFrames) {
+        _remembered = null;
+      } else if (_pending.length >= warmAcquisitionFrames) {
+        final recent = _pending.skip(_pending.length - warmAcquisitionFrames);
+        final middle = _stableMedian(recent.toList());
+        if (middle != null &&
+            _cents(middle, remembered).abs() <= warmToleranceCents) {
+          return _lock(recent);
+        }
+      }
+    }
     if (_pending.length < acquisitionFrames) return null;
-    final sorted = _pending.toList()..sort();
-    final middle = _medianOf(sorted);
-    for (final value in sorted) {
+    if (_stableMedian(_pending.toList()) == null) return null;
+    return _lock(_pending);
+  }
+
+  /// The median of [frames] when every frame lies within
+  /// [acquisitionToleranceCents] of it, else null.
+  double? _stableMedian(List<double> frames) {
+    final middle = _medianOf(frames.toList()..sort());
+    for (final value in frames) {
       if (_cents(value, middle).abs() > acquisitionToleranceCents) return null;
     }
-    _accepted.addAll(_pending.skip(math.max(0, _pending.length - windowSize)));
+    return middle;
+  }
+
+  double _lock(Iterable<double> frames) {
+    final list = frames.toList();
+    _accepted.addAll(list.skip(math.max(0, list.length - windowSize)));
     _pending.clear();
+    _lockedFrames = list.length;
     return _median();
   }
 

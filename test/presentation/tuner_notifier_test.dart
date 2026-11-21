@@ -416,21 +416,65 @@ void main() {
       },
     );
 
+    // 7g reverses the 561bd6d behaviour (a pluck ended the hold) at the
+    // user's request: plucking the same string again must not restart from
+    // "Dinleniyor".
+    test('a new pluck of the same string keeps the reading, stale', () async {
+      await controller().start();
+      await feedPluck(110, 0.1, defaultWarmMinLockFrames + 4);
+      await feedPluck(110, 0.5, 1);
+      final held = readState() as Detected;
+      expect(held.stale, isTrue);
+      expect(held.match.stringIndex, 1);
+      // Warm start: two stable frames lock the same string again.
+      await feedPluck(110, 0.5, 1);
+      final live = readState() as Detected;
+      expect(live.stale, isFalse);
+      expect(live.match.stringIndex, 1);
+    });
+
     test(
-      'a new pluck clears the old string at once, not after the hold',
+      'a new pluck of another string shows the old one stale, then switches',
       () async {
         await controller().start();
-        await feedPluck(110, 0.1, defaultAcquisitionFrames);
-        expect((readState() as Detected).match.stringIndex, 1);
-        // D string plucked: louder, so the A reading is stale immediately.
+        await feedPluck(110, 0.1, defaultWarmMinLockFrames + 4);
         await feedPluck(146.83, 0.5, 1);
-        expect(readState(), isA<Listening>());
+        expect((readState() as Detected).stale, isTrue);
+        expect((readState() as Detected).match.stringIndex, 1);
         await feedPluck(146.83, 0.5, defaultAcquisitionFrames - 2);
-        expect(readState(), isA<Listening>());
+        expect((readState() as Detected).stale, isTrue);
         await feedPluck(146.83, 0.5, 1);
         final detected = readState() as Detected;
         expect(detected.match.stringIndex, 2);
         expect(detected.stale, isFalse);
+      },
+    );
+
+    test('a new pluck restarts the hold counter', () async {
+      await controller().start();
+      await feedPluck(110, 0.1, defaultAcquisitionFrames);
+      // Lose the pitch and let the hold run almost out.
+      await feedPluck(0, 0.001, 6 + displayHoldFrames - 3);
+      expect((readState() as Detected).stale, isTrue);
+      // A pluck that does not lock yet restarts the full hold.
+      await feedPluck(300, 0.5, 1);
+      await feedPluck(0, 0.001, displayHoldFrames - 2);
+      expect((readState() as Detected).stale, isTrue);
+    });
+
+    test(
+      'a done string stays done through a new pluck, with no new chime',
+      () async {
+        await controller().start();
+        await feedPluck(110, 0.1, defaultAcquisitionFrames + 13);
+        expect((readState() as Detected).doneIndices, {1});
+        expect(feedback.playCount, 1);
+        now += const Duration(seconds: 1);
+        await feedPluck(110, 0.5, 1);
+        final held = readState() as Detected;
+        expect(held.stale, isTrue);
+        expect(held.doneIndices, {1});
+        expect(feedback.playCount, 1);
       },
     );
 

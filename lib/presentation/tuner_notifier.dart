@@ -168,10 +168,17 @@ class TunerNotifier extends Notifier<TunerState> {
   void _onFrame(PitchFrame frame) {
     if (_chimePlaying || _now() < _mutedUntil) return;
     final frequency = frame.frequency;
-    if (frequency != null || frame.startedNewSound) {
-      // A new sound makes the old reading stale at once: it must not stay on
-      // screen while the new pitch is still being acquired.
+    if (frequency != null) {
       _endHold();
+    } else if (frame.startedNewSound) {
+      // A new pluck is not a new process: the reading stays on screen, faded,
+      // and the hold starts over until the new lock replaces it (or the hold
+      // runs out). Plucking the same string again continues from here.
+      final shown = _frequency ?? (_holdFramesLeft > 0 ? _heldFrequency : null);
+      if (shown != null) {
+        _heldFrequency = shown;
+        _holdFramesLeft = displayHoldFrames;
+      }
     } else if (_frequency != null) {
       _heldFrequency = _frequency;
       _holdFramesLeft = displayHoldFrames;

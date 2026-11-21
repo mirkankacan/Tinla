@@ -5,7 +5,7 @@ class PitchFrame {
   /// Smoothed frequency in Hz, or null when there is no usable pitch.
   final double? frequency;
 
-  /// True when this frame began a new sound (a pluck, a voice): whatever was
-  /// shown before is stale and must not be held on screen.
+  /// True when this frame began a new pluck: the previous reading is kept on
+  /// screen, faded, and its hold starts over until the new pitch is locked.
   final bool startedNewSound;
 }
