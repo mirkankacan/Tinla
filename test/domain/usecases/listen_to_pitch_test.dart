@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/domain/entities/pitch_reading.dart';
 import 'package:tinla/domain/services/pitch_detector.dart';
+import 'package:tinla/domain/services/pitch_smoother.dart';
 import 'package:tinla/domain/usecases/listen_to_pitch.dart';
 
 import '../../support/fake_audio.dart';
@@ -23,9 +24,15 @@ void main() {
   test('emits the smoothed frequency for steady input', () async {
     final values = <double?>[];
     final subscription = listenToPitch().listen(values.add);
-    input.emitMany(110, 3);
+    input.emitMany(110, defaultAcquisitionFrames + 2);
     await pumpEventQueue();
-    expect(values, [110.0, 110.0, 110.0]);
+    // Silent until the pitch has been stable for the acquisition frames.
+    expect(values, [
+      ...List<double?>.filled(defaultAcquisitionFrames - 1, null),
+      110.0,
+      110.0,
+      110.0,
+    ]);
     await subscription.cancel();
   });
 
@@ -33,8 +40,7 @@ void main() {
     final values = <double?>[];
     final subscription = listenToPitch().listen(values.add);
     input
-      ..emit(110)
-      ..emit(110)
+      ..emitMany(110, defaultAcquisitionFrames)
       ..emit(300);
     await pumpEventQueue();
     expect(values.last, 110.0);
@@ -45,9 +51,10 @@ void main() {
     final values = <double?>[];
     final subscription = listenToPitch().listen(values.add);
     input
-      ..emitMany(110, 2)
+      ..emitMany(110, defaultAcquisitionFrames)
       ..emitMany(0, 6);
     await pumpEventQueue();
+    expect(values[defaultAcquisitionFrames - 1], 110.0);
     expect(values.last, isNull);
     await subscription.cancel();
   });
@@ -72,15 +79,16 @@ void main() {
   test('each call gets a fresh smoother', () async {
     final first = <double?>[];
     final firstSubscription = listenToPitch().listen(first.add);
-    input.emitMany(110, 5);
+    input.emitMany(110, defaultAcquisitionFrames);
     await pumpEventQueue();
     await firstSubscription.cancel();
 
     final second = <double?>[];
     final secondSubscription = listenToPitch().listen(second.add);
-    input.emit(220);
+    input.emitMany(220, defaultAcquisitionFrames);
     await pumpEventQueue();
-    expect(second, [220.0]);
+    expect(second.last, 220.0);
+    expect(second.where((value) => value != null), hasLength(1));
     await secondSubscription.cancel();
   });
 
@@ -97,13 +105,16 @@ void main() {
       const PitchReading(frequency: 110, clarity: 0.95, level: 0.015),
     );
     input.emitWindow(Float32List.fromList(List.filled(8, 0.015)));
-    // One at 3x passes.
-    detector.script.add(
-      const PitchReading(frequency: 110, clarity: 0.95, level: 0.03),
-    );
-    input.emitWindow(Float32List.fromList(List.filled(8, 0.03)));
+    // Stable readings at 3x pass and lock after the acquisition frames.
+    for (var i = 0; i < defaultAcquisitionFrames; i++) {
+      detector.script.add(
+        const PitchReading(frequency: 110, clarity: 0.95, level: 0.03),
+      );
+      input.emitWindow(Float32List.fromList(List.filled(8, 0.03)));
+    }
     await pumpEventQueue();
-    expect(values, [null, null, 110.0]);
+    expect(values.take(defaultAcquisitionFrames + 1), everyElement(isNull));
+    expect(values.last, 110.0);
     await subscription.cancel();
   });
 }

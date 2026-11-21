@@ -9,7 +9,7 @@ PitchReading _reading(double frequency) =>
 
 /// Feeds [frequencies] through the smoother and matches every output.
 List<int> _matchedStrings(List<double> frequencies) {
-  final smoother = PitchSmoother();
+  final smoother = PitchSmoother(acquisitionFrames: 1);
   return [
     for (final frequency in frequencies)
       matchAuto(standardTuning, smoother.add(_reading(frequency))!).stringIndex,
@@ -33,7 +33,10 @@ void main() {
   });
 
   test('a sustained octave-down tail keeps the G string', () {
-    final matched = _matchedStrings([...List.filled(6, 196.0), ...List.filled(10, 97.8)]);
+    final matched = _matchedStrings([
+      ...List.filled(6, 196.0),
+      ...List.filled(10, 97.8),
+    ]);
     expect(matched, everyElement(g3));
   });
 

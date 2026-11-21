@@ -1,5 +1,5 @@
 import 'dart:collection';
-import 'dart:math';
+import 'dart:math' as math;
 
 import '../entities/pitch_reading.dart';
 import 'noise_floor_tracker.dart';
@@ -36,6 +36,23 @@ const newNoteLevelRatio = 2.0;
 /// a wrong first reading (attack frames) can not anchor the octave alone.
 const octaveMinHistory = 3;
 
+/// Consecutive accepted frames that must agree before a pitch is emitted.
+///
+/// Speech and humming pass the clarity and level gates but their pitch moves
+/// from frame to frame, while a plucked string holds still. The cost is
+/// `acquisitionFrames` hops of latency at the start of a note (about 0.2 s).
+/// Tuned on phone recordings: 5 frames within 6 cents (any tolerance 5 to 7
+/// gives the same result; 8 is a cliff) rejects speech but not a steady hum.
+const defaultAcquisitionFrames = 5;
+
+/// How far (in cents) the acquisition frames may lie from their median.
+const defaultAcquisitionToleranceCents = 6.0;
+
+/// Once locked, an accepted frame within this many cents of the median
+/// continues the lock (a peg being turned moves the pitch quickly); a frame
+/// beyond it counts as a rejected frame.
+const continuationToleranceCents = 50.0;
+
 /// Ratios a detector error produces on a ringing string: 2nd and 3rd harmonic
 /// up (seen on E2 attacks) and the matching subharmonics down (seen on G and A
 /// tails), in phone recordings of a guitar.
@@ -60,7 +77,26 @@ const _octaveErrorFactors = <double>[2.0, 0.5, 3.0, 1 / 3];
 /// level. Until a first rejected frame has set a floor, only
 /// [absoluteMinLevel] applies.
 class PitchSmoother {
-  PitchSmoother({this.windowSize = 5, this.dropoutFrames = 6}) {
+  PitchSmoother({
+    this.windowSize = 5,
+    this.dropoutFrames = 6,
+    this.acquisitionFrames = defaultAcquisitionFrames,
+    this.acquisitionToleranceCents = defaultAcquisitionToleranceCents,
+  }) {
+    if (acquisitionFrames < 1) {
+      throw ArgumentError.value(
+        acquisitionFrames,
+        'acquisitionFrames',
+        'must be > 0',
+      );
+    }
+    if (acquisitionToleranceCents <= 0) {
+      throw ArgumentError.value(
+        acquisitionToleranceCents,
+        'acquisitionToleranceCents',
+        'must be > 0',
+      );
+    }
     if (windowSize < 1) {
       throw ArgumentError.value(windowSize, 'windowSize', 'must be > 0');
     }
@@ -75,8 +111,15 @@ class PitchSmoother {
   /// Consecutive rejected or null frames after which the output is null.
   final int dropoutFrames;
 
+  /// Consecutive accepted frames that must agree before the first output.
+  final int acquisitionFrames;
+
+  /// Maximum distance of those frames from their median, in cents.
+  final double acquisitionToleranceCents;
+
   final NoiseFloorTracker _noiseFloor = NoiseFloorTracker();
   final Queue<double> _accepted = Queue<double>();
+  final Queue<double> _pending = Queue<double>();
   var _rejectedInARow = 0;
   double? _lastLevel;
 
@@ -91,28 +134,29 @@ class PitchSmoother {
   /// passed when there is no reading, so silent frames still teach the floor.
   double? add(PitchReading? reading, {double? level}) {
     final frameLevel = level ?? reading?.level;
-    if (_isAccepted(reading, frameLevel)) {
-      _rejectedInARow = 0;
-      final last = _lastLevel;
-      if (last != null && frameLevel! >= last * newNoteLevelRatio) {
-        _clearHistory();
-      }
-      _lastLevel = frameLevel;
-      _addIntoRingingOctave(reading!.frequency);
-      while (_accepted.length > windowSize) {
-        _accepted.removeFirst();
-      }
-      return _median();
+    if (!_isAccepted(reading, frameLevel)) {
+      if (frameLevel != null) _noiseFloor.update(frameLevel);
+      return _miss();
     }
-    if (frameLevel != null) _noiseFloor.update(frameLevel);
-    if (_rejectedInARow < dropoutFrames) {
-      _rejectedInARow++;
-    }
-    if (_rejectedInARow >= dropoutFrames) {
+    final last = _lastLevel;
+    if (last != null && frameLevel! >= last * newNoteLevelRatio) {
       _clearHistory();
-      return null;
     }
-    return _accepted.isEmpty ? null : _median();
+    _lastLevel = frameLevel;
+    final frequency = reading!.frequency;
+    if (_accepted.isEmpty) return _acquire(frequency);
+    final mapped = frequency * (_errorFactor(frequency) ?? 1);
+    if (_cents(mapped, _median()).abs() > continuationToleranceCents) {
+      // Beyond the continuation band: not the ringing note. It is loud, so it
+      // must not teach the noise floor.
+      return _miss();
+    }
+    _rejectedInARow = 0;
+    _accepted.addLast(mapped);
+    while (_accepted.length > windowSize) {
+      _accepted.removeFirst();
+    }
+    return _median();
   }
 
   /// Clears history, the rejected-frame counter and the noise floor.
@@ -124,8 +168,42 @@ class PitchSmoother {
 
   void _clearHistory() {
     _accepted.clear();
+    _pending.clear();
     _lastLevel = null;
   }
+
+  /// A frame that does not count: gated out or outside the continuation band.
+  double? _miss() {
+    _pending.clear();
+    if (_rejectedInARow < dropoutFrames) {
+      _rejectedInARow++;
+    }
+    if (_rejectedInARow >= dropoutFrames) {
+      _clearHistory();
+      return null;
+    }
+    return _accepted.isEmpty ? null : _median();
+  }
+
+  /// Collects raw frequencies (not octave-mapped: an octave-jumping tone is
+  /// not stable) until the last [acquisitionFrames] agree, then locks.
+  double? _acquire(double frequency) {
+    _rejectedInARow = 0;
+    _pending.addLast(frequency);
+    if (_pending.length > acquisitionFrames) _pending.removeFirst();
+    if (_pending.length < acquisitionFrames) return null;
+    final sorted = _pending.toList()..sort();
+    final middle = _medianOf(sorted);
+    for (final value in sorted) {
+      if (_cents(value, middle).abs() > acquisitionToleranceCents) return null;
+    }
+    _accepted.addAll(_pending.skip(math.max(0, _pending.length - windowSize)));
+    _pending.clear();
+    return _median();
+  }
+
+  static double _cents(double frequency, double reference) =>
+      1200 * math.log(frequency / reference) / math.ln2;
 
   bool _isAccepted(PitchReading? reading, double? level) {
     if (reading == null || level == null) return false;
@@ -140,25 +218,22 @@ class PitchSmoother {
         level >= (_noiseFloor.floor ?? 0) * noiseFloorFactor;
   }
 
-  void _addIntoRingingOctave(double frequency) {
-    _accepted.addLast(frequency * (_errorFactor(frequency) ?? 1));
-  }
-
   /// The factor by which [frequency] is an octave-type error of the ringing
   /// pitch (reading = pitch / factor), or null when it is no such error.
   double? _errorFactor(double frequency) {
     if (_accepted.length < octaveMinHistory) return null;
     final ratio = frequency / _median();
     for (final factor in _octaveErrorFactors) {
-      if ((1200 * log(ratio / factor) / ln2).abs() <= octaveToleranceCents) {
+      if (_cents(ratio, factor).abs() <= octaveToleranceCents) {
         return 1 / factor;
       }
     }
     return null;
   }
 
-  double _median() {
-    final sorted = _accepted.toList()..sort();
+  double _median() => _medianOf(_accepted.toList()..sort());
+
+  static double _medianOf(List<double> sorted) {
     final middle = sorted.length ~/ 2;
     return sorted.length.isOdd
         ? sorted[middle]

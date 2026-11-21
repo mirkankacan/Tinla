@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/domain/entities/pitch_reading.dart';
 import 'package:tinla/domain/services/noise_floor_tracker.dart';
@@ -20,19 +22,22 @@ void main() {
 
   group('gating', () {
     test('rejected readings return null before any accepted reading', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       expect(smoother.add(null), isNull);
       expect(smoother.add(_reading(110, clarity: 0.84)), isNull);
       expect(smoother.add(_reading(54.9)), isNull);
       expect(smoother.add(_reading(1000.1)), isNull);
     });
     test('boundary values are accepted', () {
-      expect(PitchSmoother().add(_reading(55.0)), 55.0);
-      expect(PitchSmoother().add(_reading(1000.0)), 1000.0);
-      expect(PitchSmoother().add(_reading(110, clarity: 0.85)), 110.0);
+      expect(PitchSmoother(acquisitionFrames: 1).add(_reading(55.0)), 55.0);
+      expect(PitchSmoother(acquisitionFrames: 1).add(_reading(1000.0)), 1000.0);
+      expect(
+        PitchSmoother(acquisitionFrames: 1).add(_reading(110, clarity: 0.85)),
+        110.0,
+      );
     });
     test('NaN and infinite values are rejected without throwing', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       expect(smoother.add(_reading(double.nan)), isNull);
       expect(smoother.add(_reading(double.infinity)), isNull);
       expect(smoother.add(_reading(110, clarity: double.nan)), isNull);
@@ -44,7 +49,7 @@ void main() {
 
   group('relative level gate', () {
     PitchSmoother warmed({double ambient = 0.002, int frames = 5}) {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       for (var i = 0; i < frames; i++) {
         smoother.add(null, level: ambient);
       }
@@ -84,7 +89,7 @@ void main() {
       expect(smoother.add(_reading(110, level: absoluteMinLevel)), 110.0);
     });
     test('the floor learns from frames without a reading', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       smoother.add(null, level: 0.004);
       // level 0.004 is the floor now, so 0.005 is below factor * floor.
       expect(smoother.add(_reading(110, level: 0.005)), isNull);
@@ -138,45 +143,46 @@ void main() {
 
   group('smoothing', () {
     test('median ignores a single outlier', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       double? result;
-      for (final frequency in [110.0, 110.2, 109.8, 110.1, 180.0]) {
+      for (final frequency in [110.0, 110.2, 109.8, 110.1, 113.0]) {
         result = smoother.add(_reading(frequency));
       }
       expect(result, closeTo(110.1, 1e-9));
     });
     test('even count uses the mean of the two middle values', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       smoother.add(_reading(100));
-      expect(smoother.add(_reading(110)), closeTo(105, 1e-9));
+      expect(smoother.add(_reading(102)), closeTo(101, 1e-9));
     });
     test('window is bounded to the last windowSize accepted readings', () {
-      final smoother = PitchSmoother(windowSize: 3);
+      final smoother = PitchSmoother(acquisitionFrames: 1, windowSize: 3);
       for (final frequency in [100.0, 100.0, 100.0]) {
         smoother.add(_reading(frequency));
       }
-      // A fifth away is a new note (an octave would be remapped).
-      smoother.add(_reading(150));
-      expect(smoother.add(_reading(150)), 150.0);
+      smoother.add(_reading(102));
+      expect(smoother.add(_reading(102)), 102.0);
     });
   });
 
   group('octave correction', () {
     PitchSmoother ringing(double frequency, {int frames = 4}) {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       for (var i = 0; i < frames; i++) {
         smoother.add(_reading(frequency));
       }
       return smoother;
     }
 
-    test('an octave-down reading mid-ring is mapped into the ringing octave',
-        () {
-      final smoother = ringing(196.0);
-      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
-      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
-      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.5));
-    });
+    test(
+      'an octave-down reading mid-ring is mapped into the ringing octave',
+      () {
+        final smoother = ringing(196.0);
+        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
+        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
+        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.5));
+      },
+    );
 
     test('an octave-up reading mid-ring is mapped into the ringing octave', () {
       final smoother = ringing(110.0);
@@ -193,12 +199,12 @@ void main() {
     });
 
     test('the correction is exact: the remapped value is reading / factor', () {
-      final smoother = PitchSmoother(windowSize: 4);
-      for (final frequency in [100.0, 110.0, 120.0]) {
+      final smoother = PitchSmoother(acquisitionFrames: 1, windowSize: 4);
+      for (final frequency in [100.0, 101.0, 102.0]) {
         smoother.add(_reading(frequency));
       }
-      // Median 110; 222 Hz is remapped to 111, giving (110 + 111) / 2.
-      expect(smoother.add(_reading(222.0)), closeTo(110.5, 1e-9));
+      // Median 101; 203 Hz is mapped to 101.5, giving (101 + 101.5) / 2.
+      expect(smoother.add(_reading(203.0)), closeTo(101.25, 1e-9));
     });
 
     test('a pluck (level jump) starts a new history', () {
@@ -208,13 +214,17 @@ void main() {
     });
 
     test('the first readings are never remapped', () {
-      final smoother = ringing(110.0, frames: 1);
-      expect(smoother.add(_reading(220.0)), closeTo(165.0, 1e-9));
+      // With fewer than 3 readings the octave is not trusted: the far frame
+      // is outside the continuation band and only counts as a reject.
+      final smoother = ringing(110.0, frames: 2);
+      expect(smoother.add(_reading(220.0)), closeTo(110.0, 1e-9));
     });
 
     test('a genuine new note a fifth away is not remapped', () {
       final smoother = ringing(110.0);
-      for (var i = 0; i < 5; i++) {
+      // Beyond the continuation band it is a reject until the dropout, then
+      // the new note is acquired as it is.
+      for (var i = 0; i < 6; i++) {
         smoother.add(_reading(165.0));
       }
       expect(smoother.add(_reading(165.0)), closeTo(165.0, 1e-9));
@@ -222,13 +232,10 @@ void main() {
 
     test('readings just outside the 40 cent band are left alone', () {
       // 2x plus 50 cents.
-      final smoother = PitchSmoother(windowSize: 4);
-      for (final frequency in [100.0, 110.0, 120.0]) {
-        smoother.add(_reading(frequency));
-      }
+      final smoother = ringing(110.0);
       final outside = 220.0 * 1.0293; // +50 cents
-      // Unchanged: the median of (100, 110, 120, outside) is 115.
-      expect(smoother.add(_reading(outside)), closeTo(115.0, 1e-9));
+      // Not mapped, and beyond the continuation band: a reject, median held.
+      expect(smoother.add(_reading(outside)), closeTo(110.0, 1e-9));
     });
 
     test('after a dropout the octave is established afresh', () {
@@ -247,7 +254,7 @@ void main() {
 
     test('is deterministic', () {
       List<double?> run() {
-        final smoother = PitchSmoother();
+        final smoother = PitchSmoother(acquisitionFrames: 1);
         return [
           for (final f in [196.0, 196.0, 97.8, 195.4, 392.0, 196.2])
             smoother.add(_reading(f)),
@@ -260,7 +267,7 @@ void main() {
 
   group('dropout', () {
     test('null after dropoutFrames consecutive rejected frames', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       smoother.add(_reading(110));
       for (var i = 0; i < 5; i++) {
         expect(smoother.add(null), 110.0, reason: 'frame ${i + 1}');
@@ -269,13 +276,13 @@ void main() {
       expect(smoother.add(null), isNull);
     });
     test('a single rejected frame keeps the last median', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       smoother.add(_reading(110));
       expect(smoother.add(_reading(110, level: 0)), 110.0);
       expect(smoother.add(_reading(110)), 110.0);
     });
     test('rejected counter resets on an accepted frame', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       smoother.add(_reading(110));
       for (var i = 0; i < 5; i++) {
         smoother.add(null);
@@ -287,7 +294,7 @@ void main() {
       expect(smoother.add(null), isNull);
     });
     test('old history never reappears after dropout', () {
-      final smoother = PitchSmoother();
+      final smoother = PitchSmoother(acquisitionFrames: 1);
       for (var i = 0; i < 5; i++) {
         smoother.add(_reading(110));
       }
@@ -299,7 +306,7 @@ void main() {
   });
 
   test('reset clears history', () {
-    final smoother = PitchSmoother();
+    final smoother = PitchSmoother(acquisitionFrames: 1);
     for (var i = 0; i < 5; i++) {
       smoother.add(_reading(110));
     }
@@ -308,7 +315,7 @@ void main() {
   });
 
   test('reset after dropout clears the rejected counter', () {
-    final smoother = PitchSmoother();
+    final smoother = PitchSmoother(acquisitionFrames: 1);
     smoother.add(_reading(110));
     for (var i = 0; i < 6; i++) {
       smoother.add(null);
@@ -319,7 +326,172 @@ void main() {
   });
 
   test('constructor validates arguments', () {
-    expect(() => PitchSmoother(windowSize: 0), throwsArgumentError);
-    expect(() => PitchSmoother(dropoutFrames: 0), throwsArgumentError);
+    expect(
+      () => PitchSmoother(acquisitionFrames: 1, windowSize: 0),
+      throwsArgumentError,
+    );
+    expect(
+      () => PitchSmoother(acquisitionFrames: 1, dropoutFrames: 0),
+      throwsArgumentError,
+    );
+    expect(() => PitchSmoother(acquisitionFrames: 0), throwsArgumentError);
+    expect(
+      () => PitchSmoother(acquisitionToleranceCents: 0),
+      throwsArgumentError,
+    );
+  });
+
+  group('acquisition and continuation', () {
+    PitchSmoother gated({int frames = 4, double tolerance = 15}) =>
+        PitchSmoother(
+          acquisitionFrames: frames,
+          acquisitionToleranceCents: tolerance,
+        );
+
+    double centsUp(double frequency, double cents) =>
+        frequency * math.pow(2, cents / 1200);
+
+    PitchSmoother locked({double frequency = 110}) {
+      final smoother = gated();
+      for (var i = 0; i < 4; i++) {
+        smoother.add(_reading(frequency));
+      }
+      return smoother;
+    }
+
+    test('defaults are the named constants', () {
+      expect(defaultAcquisitionFrames, 5);
+      expect(defaultAcquisitionToleranceCents, 6.0);
+      expect(continuationToleranceCents, 50.0);
+    });
+
+    test('exactly K stable frames lock; K - 1 give null', () {
+      final smoother = gated();
+      for (var i = 0; i < 3; i++) {
+        expect(smoother.add(_reading(110)), isNull, reason: 'frame $i');
+      }
+      expect(smoother.add(_reading(110)), 110.0);
+    });
+
+    test('a speech-like sequence never locks', () {
+      final smoother = gated();
+      final speech = [120.0, 150.0, 132.0, 180.0, 110.0, 145.0, 128.0, 170.0];
+      for (var round = 0; round < 5; round++) {
+        for (final frequency in speech) {
+          expect(smoother.add(_reading(frequency)), isNull);
+        }
+      }
+    });
+
+    test('a hum that wobbles beyond the tolerance never locks', () {
+      final smoother = gated();
+      for (var i = 0; i < 40; i++) {
+        final wobble = centsUp(120, i.isEven ? -20 : 20);
+        expect(smoother.add(_reading(wobble)), isNull);
+      }
+    });
+
+    test('an octave-jumping tone is not stable', () {
+      final smoother = gated();
+      for (var i = 0; i < 40; i++) {
+        expect(smoother.add(_reading(i.isEven ? 110 : 220)), isNull);
+      }
+    });
+
+    test('a rejected frame restarts the acquisition count', () {
+      final smoother = gated();
+      for (var i = 0; i < 3; i++) {
+        smoother.add(_reading(110));
+      }
+      expect(smoother.add(null), isNull);
+      for (var i = 0; i < 3; i++) {
+        expect(smoother.add(_reading(110)), isNull, reason: 'frame $i');
+      }
+      expect(smoother.add(_reading(110)), 110.0);
+    });
+
+    test('a slow drift inside the tolerance still locks', () {
+      final smoother = gated();
+      double? result;
+      for (var i = 0; i < 4; i++) {
+        result = smoother.add(_reading(centsUp(110, i * 4.0)));
+      }
+      expect(result, isNotNull);
+    });
+
+    test('the lock survives a glide of 10 cents per frame', () {
+      final smoother = locked();
+      for (var i = 1; i <= 30; i++) {
+        expect(
+          smoother.add(_reading(centsUp(110, i * 10.0))),
+          isNotNull,
+          reason: 'frame $i',
+        );
+      }
+    });
+
+    test('a frame beyond 50 cents is a reject: the median is held', () {
+      final smoother = locked();
+      final result = smoother.add(_reading(centsUp(110, 100)));
+      expect(result, closeTo(110.0, 1e-9));
+    });
+
+    test('a frame at 49 cents continues the lock', () {
+      final smoother = locked();
+      double? result;
+      for (var i = 0; i < 4; i++) {
+        result = smoother.add(_reading(centsUp(110, 49)));
+        expect(result, isNotNull, reason: 'frame $i');
+      }
+      expect(result, greaterThan(110.0));
+    });
+
+    test('out-of-band frames count toward the dropout and drop the lock', () {
+      final smoother = locked();
+      final far = _reading(centsUp(110, 150));
+      for (var i = 0; i < 5; i++) {
+        expect(smoother.add(far), closeTo(110.0, 1e-9), reason: 'frame $i');
+      }
+      expect(smoother.add(far), isNull);
+      // Acquisition starts afresh: the far note needs K stable frames.
+      for (var i = 0; i < 3; i++) {
+        expect(smoother.add(far), isNull, reason: 'frame $i');
+      }
+      expect(smoother.add(far), closeTo(centsUp(110, 150), 1e-9));
+    });
+
+    test('after a dropout K stable frames are needed again', () {
+      final smoother = locked();
+      for (var i = 0; i < 6; i++) {
+        smoother.add(null);
+      }
+      for (var i = 0; i < 3; i++) {
+        expect(smoother.add(_reading(110)), isNull, reason: 'frame $i');
+      }
+      expect(smoother.add(_reading(110)), 110.0);
+    });
+
+    test('a new pluck (level jump) acquires afresh', () {
+      final smoother = locked();
+      expect(smoother.add(_reading(110, level: 0.5)), isNull);
+    });
+
+    test('an octave error keeps the lock and is mapped', () {
+      final smoother = locked(frequency: 196);
+      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.5));
+      expect(smoother.add(_reading(196)), closeTo(196.0, 0.5));
+    });
+
+    test('is deterministic', () {
+      List<double?> run() {
+        final smoother = gated();
+        return [
+          for (final f in [110.0, 110.5, 111.0, 110.2, 110.1, 150.0, 110.0])
+            smoother.add(_reading(f)),
+        ];
+      }
+
+      expect(run(), run());
+    });
   });
 }

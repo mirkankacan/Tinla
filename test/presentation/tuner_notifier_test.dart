@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tinla/data/datasources/audio_format.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/repositories/mic_permission_repository.dart';
@@ -10,6 +11,7 @@ import 'package:tinla/domain/repositories/saz_settings_repository.dart';
 import 'package:tinla/domain/repositories/tuning_repository.dart';
 import 'package:tinla/domain/services/done_feedback.dart';
 import 'package:tinla/domain/tunings.dart';
+import 'package:tinla/domain/usecases/listen_to_pitch.dart';
 import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/tuner_notifier.dart';
 import 'package:tinla/presentation/tuner_state.dart';
@@ -81,6 +83,15 @@ void main() {
       overrides: [
         audioInputRepositoryProvider.overrideWithValue(input),
         pitchDetectorProvider.overrideWithValue(FakePitchDetector()),
+        // These tests script one frame at a time: skip the acquisition delay.
+        listenToPitchProvider.overrideWithValue(
+          ListenToPitch(
+            input,
+            FakePitchDetector(),
+            sampleRate: micSampleRate,
+            acquisitionFrames: 1,
+          ),
+        ),
         micPermissionRepositoryProvider.overrideWithValue(permission),
         tuningRepositoryProvider.overrideWithValue(tuningRepository),
         sazSettingsRepositoryProvider.overrideWithValue(sazRepository),
