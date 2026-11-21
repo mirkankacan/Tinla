@@ -29,7 +29,62 @@ class _FakePlayer implements ChimePlayer {
   Future<void> dispose() async => log.add('dispose');
 }
 
+/// Models SoundPool: a finished stream keeps its id, so `resume` replays
+/// nothing until `stop` has dropped it.
+class _FakeVoice implements SoundVoice {
+  int sounded = 0;
+  bool _hasStream = false;
+  final calls = <String>[];
+
+  @override
+  Future<void> setContext(AudioContext context) async => calls.add('context');
+
+  @override
+  Future<void> setLowLatency() async => calls.add('mode');
+
+  @override
+  Future<void> load(String asset) async => calls.add('load');
+
+  @override
+  Future<void> stop() async {
+    calls.add('stop');
+    _hasStream = false;
+  }
+
+  @override
+  Future<void> resume() async {
+    calls.add('resume');
+    if (_hasStream) return;
+    _hasStream = true;
+    sounded++;
+  }
+
+  @override
+  Future<void> dispose() async => calls.add('dispose');
+}
+
 void main() {
+  group('AudioplayersChimePlayer', () {
+    test('configures context, mode and asset in that order', () async {
+      final voice = _FakeVoice();
+      await AudioplayersChimePlayer(voice).configure();
+      expect(voice.calls, ['context', 'mode', 'load']);
+    });
+
+    test(
+      'every play sounds the chime again, after it finished or not',
+      () async {
+        final voice = _FakeVoice();
+        final player = AudioplayersChimePlayer(voice);
+        await player.configure();
+        await player.play();
+        await player.play(); // finished stream
+        await player.play(); // possibly still running
+        expect(voice.sounded, 3);
+      },
+    );
+  });
+
   group('AudioDoneFeedback', () {
     test('plays the chime and the haptic pulse together', () async {
       final log = <String>[];

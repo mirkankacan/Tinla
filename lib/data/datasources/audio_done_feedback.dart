@@ -33,22 +33,67 @@ abstract interface class ChimePlayer {
   Future<void> dispose();
 }
 
-/// [ChimePlayer] backed by `audioplayers` in low-latency mode.
-class AudioplayersChimePlayer implements ChimePlayer {
+/// The `audioplayers` calls [AudioplayersChimePlayer] needs, as a seam so the
+/// replay logic can be tested without the platform channel.
+abstract interface class SoundVoice {
+  Future<void> setContext(AudioContext context);
+  Future<void> setLowLatency();
+  Future<void> load(String asset);
+  Future<void> stop();
+  Future<void> resume();
+  Future<void> dispose();
+}
+
+/// [SoundVoice] on a real `AudioPlayer`.
+class AudioPlayerVoice implements SoundVoice {
   final AudioPlayer _player = AudioPlayer();
 
   @override
-  Future<void> configure() async {
-    await _player.setAudioContext(doneChimeAudioContext);
-    await _player.setPlayerMode(PlayerMode.lowLatency);
-    await _player.setSource(AssetSource(doneChimeAsset));
-  }
+  Future<void> setContext(AudioContext context) =>
+      _player.setAudioContext(context);
 
   @override
-  Future<void> play() => _player.resume();
+  Future<void> setLowLatency() => _player.setPlayerMode(PlayerMode.lowLatency);
+
+  @override
+  Future<void> load(String asset) => _player.setSource(AssetSource(asset));
+
+  @override
+  Future<void> stop() => _player.stop();
+
+  @override
+  Future<void> resume() => _player.resume();
 
   @override
   Future<void> dispose() => _player.dispose();
+}
+
+/// [ChimePlayer] backed by `audioplayers` in low-latency (SoundPool) mode.
+class AudioplayersChimePlayer implements ChimePlayer {
+  AudioplayersChimePlayer([SoundVoice? voice])
+    : _voice = voice ?? AudioPlayerVoice();
+
+  final SoundVoice _voice;
+
+  @override
+  Future<void> configure() async {
+    await _voice.setContext(doneChimeAudioContext);
+    await _voice.setLowLatency();
+    await _voice.load(doneChimeAsset);
+  }
+
+  /// `stop()` before `resume()` on purpose: in SoundPool mode the native
+  /// player keeps its finished stream id, and `resume()` on it plays nothing.
+  /// `stop()` drops the stream, so the following `resume()` starts a new one
+  /// from the beginning (audioplayers_android 5.3.0, SoundPoolPlayer.start).
+  @override
+  Future<void> play() async {
+    await _voice.stop();
+    await _voice.resume();
+  }
+
+  @override
+  Future<void> dispose() => _voice.dispose();
 }
 
 /// [DoneFeedback] that plays a bundled chime and a haptic pulse together.
