@@ -38,6 +38,7 @@ abstract interface class ChimePlayer {
 abstract interface class SoundVoice {
   Future<void> setContext(AudioContext context);
   Future<void> setLowLatency();
+  Future<void> keepAfterStop();
   Future<void> load(String asset);
   Future<void> stop();
   Future<void> resume();
@@ -54,6 +55,9 @@ class AudioPlayerVoice implements SoundVoice {
 
   @override
   Future<void> setLowLatency() => _player.setPlayerMode(PlayerMode.lowLatency);
+
+  @override
+  Future<void> keepAfterStop() => _player.setReleaseMode(ReleaseMode.stop);
 
   @override
   Future<void> load(String asset) => _player.setSource(AssetSource(asset));
@@ -79,6 +83,11 @@ class AudioplayersChimePlayer implements ChimePlayer {
   Future<void> configure() async {
     await _voice.setContext(doneChimeAudioContext);
     await _voice.setLowLatency();
+    // The default release mode makes the native player release itself on
+    // `stop()` and when the sound completes, after which `play()` does nothing
+    // (audioplayers_android 5.3.0, WrappedPlayer.stop/onCompletion). With
+    // `ReleaseMode.stop` it only stops and rewinds, so it can play again.
+    await _voice.keepAfterStop();
     await _voice.load(doneChimeAsset);
   }
 

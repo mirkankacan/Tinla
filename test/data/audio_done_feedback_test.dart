@@ -31,9 +31,14 @@ class _FakePlayer implements ChimePlayer {
 
 /// Models SoundPool: a finished stream keeps its id, so `resume` replays
 /// nothing until `stop` has dropped it.
+/// Models audioplayers_android 5.3.0: with the default release mode a native
+/// `stop()` (also the one on completion) releases the player for good, after
+/// which `resume()` plays nothing; `ReleaseMode.stop` only stops and rewinds.
 class _FakeVoice implements SoundVoice {
   int sounded = 0;
   bool _hasStream = false;
+  bool _keepAfterStop = false;
+  bool _released = false;
   final calls = <String>[];
 
   @override
@@ -43,18 +48,25 @@ class _FakeVoice implements SoundVoice {
   Future<void> setLowLatency() async => calls.add('mode');
 
   @override
+  Future<void> keepAfterStop() async {
+    calls.add('keep');
+    _keepAfterStop = true;
+  }
+
+  @override
   Future<void> load(String asset) async => calls.add('load');
 
   @override
   Future<void> stop() async {
     calls.add('stop');
     _hasStream = false;
+    if (!_keepAfterStop) _released = true;
   }
 
   @override
   Future<void> resume() async {
     calls.add('resume');
-    if (_hasStream) return;
+    if (_released || _hasStream) return;
     _hasStream = true;
     sounded++;
   }
@@ -65,10 +77,10 @@ class _FakeVoice implements SoundVoice {
 
 void main() {
   group('AudioplayersChimePlayer', () {
-    test('configures context, mode and asset in that order', () async {
+    test('configures context, mode, release mode and asset in that order', () async {
       final voice = _FakeVoice();
       await AudioplayersChimePlayer(voice).configure();
-      expect(voice.calls, ['context', 'mode', 'load']);
+      expect(voice.calls, ['context', 'mode', 'keep', 'load']);
     });
 
     test(
