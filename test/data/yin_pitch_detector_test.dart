@@ -141,6 +141,86 @@ void main() {
     });
   });
 
+  group('fix round 1', () {
+    for (final frequency in [330.0, 147.3]) {
+      test('interpolation resolves $frequency Hz within 0.1 Hz', () async {
+        final reading = await YinPitchDetector().detect(
+          synthTone(frequency: frequency, sampleCount: window),
+          44100,
+        );
+        expect(reading!.frequency, closeTo(frequency, 0.1));
+      });
+    }
+
+    test('a used instance reads a clean tone exactly like a fresh one',
+        () async {
+      final random = Random(7);
+      final noise = Float32List.fromList(
+        List<double>.generate(window, (_) => random.nextDouble() * 0.6 - 0.3),
+      );
+      final clean = synthTone(frequency: 110, sampleCount: window);
+      final used = YinPitchDetector();
+      await used.detect(noise, 44100);
+      await used.detect(synthTone(frequency: 400, sampleCount: window), 44100);
+      final fresh = await YinPitchDetector().detect(clean, 44100);
+      final reused = await used.detect(clean, 44100);
+      expect(reused!.frequency, closeTo(fresh!.frequency, 1e-9));
+      expect(reused.clarity, closeTo(fresh.clarity, 1e-9));
+    });
+
+    test('82.41 Hz with a strong 2nd harmonic reads 82.41, not 164.8',
+        () async {
+      final reading = await YinPitchDetector().detect(
+        synthTone(
+          frequency: 82.41,
+          sampleCount: window,
+          harmonics: const [0.6, 1.0, 0.3],
+        ),
+        44100,
+      );
+      expect(reading!.frequency, closeTo(82.41, 0.5));
+    });
+
+    test('a DC-only window is unpitched', () async {
+      final constant = Float32List(window)..fillRange(0, window, 0.4);
+      final reading = await YinPitchDetector().detect(constant, 44100);
+      expect(reading == null || reading.clarity < minClarity, isTrue);
+    });
+
+    test('refineLag ignores a centre that is not the minimum', () {
+      expect(YinPitchDetector.refineLag(100, 0.3, 0.5, 0.9), 100.0);
+      expect(YinPitchDetector.refineLag(100, 0.9, 0.5, 0.3), 100.0);
+      expect(
+        YinPitchDetector.refineLag(100, 0.5, 0.1, 0.3),
+        closeTo(100 + 0.5 * 0.2 / 0.6, 1e-12),
+      );
+    });
+
+    test('noise with no dip under the threshold returns null', () async {
+      final random = Random(42);
+      final noise = Float32List.fromList(
+        List<double>.generate(window, (_) => random.nextDouble() - 0.5),
+      );
+      expect(await YinPitchDetector().detect(noise, 44100), isNull);
+    });
+
+    test('a dip between 0.15 and 0.20 is rejected, a cleaner one accepted',
+        () async {
+      Float32List noisyTone(double noiseAmplitude) {
+        final random = Random(3);
+        final tone = synthTone(frequency: 110, sampleCount: window);
+        for (var index = 0; index < tone.length; index++) {
+          tone[index] += (random.nextDouble() * 2 - 1) * noiseAmplitude;
+        }
+        return tone;
+      }
+
+      expect(await YinPitchDetector().detect(noisyTone(0.277), 44100), isNull);
+      final clean = await YinPitchDetector().detect(noisyTone(0.05), 44100);
+      expect(clean!.frequency, closeTo(110, 1.0));
+    });
+  });
+
   group('argument validation', () {
     test('empty samples throw', () {
       expect(

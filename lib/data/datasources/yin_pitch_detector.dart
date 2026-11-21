@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../domain/entities/pitch_reading.dart';
 import '../../domain/services/pitch_detector.dart';
 import '../../domain/services/pitch_smoother.dart'
@@ -20,8 +22,8 @@ const double _silenceRms = 1e-6;
 /// cumulative mean normalized difference (CMND), takes the first lag under
 /// [_yinThreshold] and walks down to that dip's local minimum, then refines
 /// the lag with parabolic interpolation. The frequency is `sampleRate / lag`.
-/// When no lag passes the threshold the global CMND minimum is used and
-/// `clarity = 1 - cmnd`, so the smoother's clarity gate rejects it.
+/// When no lag passes the threshold the window is unpitched and the result is
+/// null.
 ///
 /// Lags are limited to `tauMin = floor(sampleRate / 1000)` (the highest
 /// accepted frequency) up to `tauMax = ceil(sampleRate / 55) + 1` (lowest
@@ -79,8 +81,6 @@ class YinPitchDetector implements PitchDetector {
     normalized[0] = 1.0;
     var runningSum = 0.0;
     var chosenLag = -1;
-    var bestLag = tauMin;
-    var bestValue = double.infinity;
 
     for (var lag = 1; lag <= tauMax; lag++) {
       var difference = 0.0;
@@ -95,10 +95,6 @@ class YinPitchDetector implements PitchDetector {
       if (lag < tauMin) {
         continue;
       }
-      if (value < bestValue) {
-        bestValue = value;
-        bestLag = lag;
-      }
       if (chosenLag < 0) {
         if (value < _yinThreshold) {
           chosenLag = lag;
@@ -111,9 +107,14 @@ class YinPitchDetector implements PitchDetector {
       }
     }
 
-    final lag = chosenLag >= 0 ? chosenLag : bestLag;
+    if (chosenLag < 0) {
+      return null;
+    }
+    final lag = chosenLag;
     final value = normalized[lag];
-    final refinedLag = _interpolate(lag, tauMax);
+    final refinedLag = lag >= 2 && lag < tauMax
+        ? refineLag(lag, normalized[lag - 1], value, normalized[lag + 1])
+        : lag.toDouble();
     return PitchReading(
       frequency: sampleRate / refinedLag,
       clarity: (1.0 - value).clamp(0.0, 1.0),
@@ -121,16 +122,11 @@ class YinPitchDetector implements PitchDetector {
     );
   }
 
-  /// Parabolic interpolation of the CMND minimum around [lag].
-  double _interpolate(int lag, int tauMax) {
-    if (lag < 2 || lag >= tauMax) {
-      return lag.toDouble();
-    }
-    final before = _normalized[lag - 1];
-    final center = _normalized[lag];
-    final after = _normalized[lag + 1];
+  /// Parabolic interpolation around [lag]; only when the centre is the minimum.
+  @visibleForTesting
+  static double refineLag(int lag, double before, double center, double after) {
     final denominator = before - 2 * center + after;
-    if (denominator <= 0) {
+    if (center > before || center > after || denominator <= 0) {
       return lag.toDouble();
     }
     return lag + 0.5 * (before - after) / denominator;
