@@ -2,15 +2,12 @@ import '../repositories/audio_input_repository.dart';
 import '../services/pitch_detector.dart';
 import '../services/pitch_smoother.dart';
 
-/// Sample rate of the windows the input delivers, in Hz.
-const int defaultSampleRate = 44100;
-
 /// Turns microphone windows into a smoothed frequency stream.
 class ListenToPitch {
   ListenToPitch(
     this._input,
     this._detector, {
-    this.sampleRate = defaultSampleRate,
+    required this.sampleRate,
   });
 
   final AudioInputRepository _input;

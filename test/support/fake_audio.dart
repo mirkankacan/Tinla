@@ -17,6 +17,8 @@ class FakeAudioInputRepository implements AudioInputRepository {
   void emit(double frequency) =>
       _controller!.add(Float32List.fromList([frequency]));
 
+  void emitError(Object error) => _controller!.addError(error);
+
   void emitMany(double frequency, int count) {
     for (var i = 0; i < count; i++) {
       emit(frequency);

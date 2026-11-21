@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
@@ -34,9 +36,10 @@ class _FakeSazSettingsRepository implements SazSettingsRepository {
 
 class _FakeMicPermissionRepository implements MicPermissionRepository {
   MicPermissionState result = MicPermissionState.granted;
+  Completer<MicPermissionState>? gate;
 
   @override
-  Future<MicPermissionState> request() async => result;
+  Future<MicPermissionState> request() => gate?.future ?? Future.value(result);
 
   @override
   Future<void> openSettings() async {}
@@ -287,17 +290,25 @@ void main() {
       expect((readState() as Detected).doneIndices, {1});
       await notifier.selectTuning(_byId('drop-d'));
       expect((readState() as Detected).doneIndices, isEmpty);
+      await feed(110);
+      expect((readState() as Detected).doneIndices, isEmpty);
 
       await feed(110, 13);
       await notifier.selectSazSize(SazSize.kisaSap);
+      expect((readState() as Detected).doneIndices, isEmpty);
+      await feed(110);
       expect((readState() as Detected).doneIndices, isEmpty);
 
       await feed(110, 13);
       await notifier.shiftSaz(1);
       expect((readState() as Detected).doneIndices, isEmpty);
+      await feed(110);
+      expect((readState() as Detected).doneIndices, isEmpty);
 
       await feed(110, 13);
       await notifier.selectInstrument(Instrument.baglama);
+      expect((readState() as Detected).doneIndices, isEmpty);
+      await feed(110);
       expect((readState() as Detected).doneIndices, isEmpty);
 
       await feed(110, 13);
@@ -305,6 +316,97 @@ void main() {
       await notifier.start();
       await feed(110, 1);
       expect((readState() as Detected).doneIndices, isEmpty);
+    });
+  });
+
+  group('state kind is kept without a microphone', () {
+    test('selection changes keep PermissionRequired', () async {
+      permission.result = MicPermissionState.denied;
+      final notifier = controller();
+      await notifier.start();
+      await notifier.selectTuning(_byId('drop-d'));
+      await notifier.selectSazSize(SazSize.kisaSap);
+      await notifier.shiftSaz(1);
+      notifier.clearString();
+      expect(readState(), isA<PermissionRequired>());
+      expect(tuningRepository.id, 'drop-d');
+      expect(sazRepository.settings.totalOffset, 6);
+    });
+
+    test('selection changes keep MicUnavailable', () async {
+      final notifier = controller();
+      await notifier.start();
+      input.emitError(StateError('mic'));
+      await pumpEventQueue();
+      await notifier.selectTuning(_byId('drop-d'));
+      notifier.selectString(2);
+      expect(readState(), isA<MicUnavailable>());
+    });
+
+    test('start after a denial and a grant leaves PermissionRequired', () async {
+      permission.result = MicPermissionState.denied;
+      final notifier = controller();
+      await notifier.start();
+      permission.result = MicPermissionState.granted;
+      await notifier.start();
+      expect(readState(), isA<Listening>());
+    });
+  });
+
+  group('mic errors', () {
+    test('a stream error is exposed as MicUnavailable and cleans up', () async {
+      final notifier = controller();
+      await notifier.start();
+      await feed(110, 2);
+      final error = StateError('unprocessed refused');
+      input.emitError(error);
+      await pumpEventQueue();
+
+      final state = readState() as MicUnavailable;
+      expect(state.error, same(error));
+      expect(input.cancelCount, 1);
+    });
+
+    test('start after MicUnavailable listens again', () async {
+      final notifier = controller();
+      await notifier.start();
+      input.emitError(StateError('mic'));
+      await pumpEventQueue();
+      await notifier.start();
+      expect(readState(), isA<Listening>());
+      expect(input.windowsCallCount, 2);
+    });
+  });
+
+  group('races', () {
+    test('stopListening while start awaits permission wins', () async {
+      final gate = Completer<MicPermissionState>();
+      permission.gate = gate;
+      final pending = controller().start();
+      await pumpEventQueue();
+      await controller().stopListening();
+      gate.complete(MicPermissionState.granted);
+      await pending;
+      expect(input.windowsCallCount, 0);
+    });
+
+    test('concurrent start calls listen once', () async {
+      final gate = Completer<MicPermissionState>();
+      permission.gate = gate;
+      final first = controller().start();
+      final second = controller().start();
+      await pumpEventQueue();
+      gate.complete(MicPermissionState.granted);
+      await Future.wait([first, second]);
+      expect(input.windowsCallCount, 1);
+      expect(input.isListening, isTrue);
+    });
+
+    test('disposing the container cancels the subscription', () async {
+      await controller().start();
+      expect(input.isListening, isTrue);
+      container.dispose();
+      expect(input.cancelCount, 1);
     });
   });
 }

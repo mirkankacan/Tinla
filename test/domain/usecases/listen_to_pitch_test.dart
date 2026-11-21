@@ -9,7 +9,7 @@ void main() {
 
   setUp(() {
     input = FakeAudioInputRepository();
-    listenToPitch = ListenToPitch(input, FakePitchDetector());
+    listenToPitch = ListenToPitch(input, FakePitchDetector(), sampleRate: 44100);
   });
 
   test('emits the smoothed frequency for steady input', () async {

@@ -15,6 +15,14 @@ class PermissionRequired extends TunerState {
   final bool permanentlyDenied;
 }
 
+/// The microphone stream failed, for example the device refused the audio source.
+class MicUnavailable extends TunerState {
+  const MicUnavailable({required this.error});
+
+  /// The error the audio input or the detector reported.
+  final Object error;
+}
+
 /// Listening, but no usable pitch right now.
 class Listening extends TunerState {
   const Listening({

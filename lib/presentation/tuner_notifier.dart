@@ -72,20 +72,25 @@ class TunerNotifier extends Notifier<TunerState> {
     _sazSettings = sazSettings;
     _manualStringIndex = null;
     _clearPitch();
-    _publish();
-    _subscription = _listenToPitch().listen(_onFrequency);
+    state = _buildState();
+    _subscription = _listenToPitch().listen(
+      _onFrequency,
+      onError: _onMicError,
+    );
   }
 
   /// Stops the microphone and clears the pitch; call it when the app pauses.
   Future<void> stopListening() async {
     _session++;
     await _cancelSubscription();
-    if (state is PermissionRequired) return;
     _clearPitch();
     _publish();
   }
 
   /// Switches to [tuning] and persists its id.
+  ///
+  /// Takes the BASE tuning (from `tuningsFor`), never `state.tuning`, which is
+  /// the saz-transposed effective tuning for baglama.
   Future<void> selectTuning(Tuning tuning) async {
     _baseTuning = tuning;
     _manualStringIndex = null;
@@ -129,6 +134,13 @@ class TunerNotifier extends Notifier<TunerState> {
     await _sazRepository.write(settings);
   }
 
+  void _onMicError(Object error) {
+    _session++;
+    unawaited(_cancelSubscription());
+    _clearPitch();
+    state = MicUnavailable(error: error);
+  }
+
   void _onFrequency(double? frequency) {
     _frequency = frequency;
     final match = _match();
@@ -149,11 +161,17 @@ class TunerNotifier extends Notifier<TunerState> {
         : matchManual(tuning, manual, frequency);
   }
 
+  /// Updates the state from the stored selection, unless there is no microphone.
   void _publish() {
+    if (state is PermissionRequired || state is MicUnavailable) return;
+    state = _buildState();
+  }
+
+  TunerState _buildState() {
     final tuning = _effectiveTuning;
     final frequency = _frequency;
     final match = _match();
-    state = frequency == null || match == null
+    return frequency == null || match == null
         ? Listening(
             tuning: tuning,
             manualStringIndex: _manualStringIndex,
