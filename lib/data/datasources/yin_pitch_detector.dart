@@ -12,6 +12,19 @@ import '../../domain/services/pitch_smoother.dart'
 /// below it is taken as the period.
 const double _yinThreshold = 0.15;
 
+/// How much lower the CMND at twice the chosen lag must be to prefer it.
+///
+/// A pure tone has near-equal CMND at tau and 2 tau, so it keeps tau. A
+/// decaying low string whose 2nd harmonic dominates has a clearly deeper dip
+/// at 2 tau (its true period).
+const double _octaveMargin = 0.01;
+
+/// The CMND at twice the chosen lag must also be below this to be accepted.
+const double _octaveThreshold = 0.10;
+
+/// Half-width in lags of the search around twice the chosen lag.
+const int _octaveSearchRadius = 2;
+
 /// Windows with a lower RMS than this carry no usable pitch information.
 const double _silenceRms = 1e-6;
 
@@ -30,7 +43,10 @@ const double _silenceRms = 1e-6;
 /// accepted frequency plus one lag for interpolation), never above half the
 /// window. The search stops as soon as the first dip is resolved, so clean
 /// tones cost a fraction of the worst case (noise, about `tauMax * W`
-/// multiply-adds). All working memory is preallocated and reused.
+/// multiply-adds). An octave guard then checks the CMND around twice the
+/// chosen lag, which is cheap and bounded by tauMax, and prefers it when it is
+/// clearly deeper, so a decayed fundamental under a strong 2nd harmonic is not
+/// read an octave high. All working memory is preallocated and reused.
 class YinPitchDetector implements PitchDetector {
   Float64List _signal = Float64List(0);
   Float64List _normalized = Float64List(0);
@@ -81,8 +97,10 @@ class YinPitchDetector implements PitchDetector {
     normalized[0] = 1.0;
     var runningSum = 0.0;
     var chosenLag = -1;
+    var resolved = false;
+    var lastLag = tauMax;
 
-    for (var lag = 1; lag <= tauMax; lag++) {
+    for (var lag = 1; lag <= lastLag; lag++) {
       var difference = 0.0;
       final end = integrationLength;
       for (var index = 0; index < end; index++) {
@@ -95,6 +113,9 @@ class YinPitchDetector implements PitchDetector {
       if (lag < tauMin) {
         continue;
       }
+      if (resolved) {
+        continue;
+      }
       if (chosenLag < 0) {
         if (value < _yinThreshold) {
           chosenLag = lag;
@@ -102,13 +123,18 @@ class YinPitchDetector implements PitchDetector {
       } else if (value < normalized[chosenLag]) {
         chosenLag = lag;
       } else {
-        // The dip passed its local minimum: the period is resolved.
-        break;
+        // The dip passed its local minimum: the period is resolved. Keep
+        // computing only up to the octave guard's search range.
+        resolved = true;
+        lastLag = min(2 * chosenLag + _octaveSearchRadius, tauMax);
       }
     }
 
     if (chosenLag < 0) {
       return null;
+    }
+    if (resolved) {
+      chosenLag = _octaveGuard(chosenLag, lastLag);
     }
     final lag = chosenLag;
     final value = normalized[lag];
@@ -120,6 +146,26 @@ class YinPitchDetector implements PitchDetector {
       clarity: (1.0 - value).clamp(0.0, 1.0),
       level: level,
     );
+  }
+
+  /// Returns the deepest CMND lag near twice [lag] when clearly better.
+  int _octaveGuard(int lag, int lastLag) {
+    final normalized = _normalized;
+    final first = 2 * lag - _octaveSearchRadius;
+    if (first > lastLag) {
+      return lag;
+    }
+    var best = first;
+    for (var candidate = first + 1; candidate <= lastLag; candidate++) {
+      if (normalized[candidate] < normalized[best]) {
+        best = candidate;
+      }
+    }
+    final value = normalized[best];
+    if (value < _octaveThreshold && value < normalized[lag] - _octaveMargin) {
+      return best;
+    }
+    return lag;
   }
 
   /// Parabolic interpolation around [lag]; only when the centre is the minimum.

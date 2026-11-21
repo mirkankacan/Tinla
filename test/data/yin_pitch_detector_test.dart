@@ -221,6 +221,70 @@ void main() {
     });
   });
 
+  group('octave guard', () {
+    final weakFundamentals = <List<double>>[
+      [0.25, 1.0, 0.6],
+      [0.4, 1.0, 0.2],
+      [0.15, 1.0, 0.5, 0.3],
+      [0.25, 1.0],
+      [0.15, 1.0, 0.0, 0.3],
+      [0.1, 1.0, 0.0, 0.5, 0.0, 0.2],
+    ];
+    for (final frequency in [82.41, 110.0]) {
+      for (final harmonics in weakFundamentals) {
+        test('$frequency Hz with harmonics $harmonics reads the fundamental',
+            () async {
+          final reading = await YinPitchDetector().detect(
+            synthTone(
+              frequency: frequency,
+              sampleCount: window,
+              harmonics: harmonics,
+            ),
+            44100,
+          );
+          expect(reading, isNotNull);
+          expect(reading!.frequency, closeTo(frequency, 0.5));
+        });
+      }
+    }
+
+    for (final frequency in [
+      82.41, 110.0, 146.83, 165.0, 196.0, 220.0, 330.0, 1000.0, //
+    ]) {
+      test('a pure $frequency Hz sine is not folded down', () async {
+        final reading = await YinPitchDetector().detect(
+          synthTone(frequency: frequency, sampleCount: window),
+          44100,
+        );
+        expect(reading!.frequency, closeTo(frequency, 0.5));
+      });
+    }
+
+    for (final frequency in [82.41, 110.0]) {
+      test('a decaying $frequency Hz fundamental never jumps an octave',
+          () async {
+        final shared = YinPitchDetector();
+        for (var step = 0; step <= 17; step++) {
+          final fundamental = 1.0 - step * 0.05;
+          final reading = await shared.detect(
+            synthTone(
+              frequency: frequency,
+              sampleCount: window,
+              harmonics: [fundamental, 1.0, 0.0, 0.3],
+            ),
+            44100,
+          );
+          expect(reading, isNotNull, reason: 'step $step');
+          expect(
+            reading!.frequency,
+            closeTo(frequency, 0.5),
+            reason: 'fundamental amplitude $fundamental',
+          );
+        }
+      });
+    }
+  });
+
   group('argument validation', () {
     test('empty samples throw', () {
       expect(
