@@ -148,7 +148,8 @@ class _TunerView {
       doneIndices = state.doneIndices,
       saz = state.sazSettings,
       frequency = null,
-      match = null;
+      match = null,
+      stale = false;
 
   _TunerView.detected(Detected state)
     : tuning = state.tuning,
@@ -156,7 +157,8 @@ class _TunerView {
       doneIndices = state.doneIndices,
       saz = state.sazSettings,
       frequency = state.frequency,
-      match = state.match;
+      match = state.match,
+      stale = state.stale;
 
   final Tuning tuning;
   final int? manualIndex;
@@ -164,6 +166,9 @@ class _TunerView {
   final SazSettings saz;
   final double? frequency;
   final MatchResult? match;
+
+  /// The reading is a held one: the pitch is already gone.
+  final bool stale;
 }
 
 class _TunerBody extends StatelessWidget {
@@ -234,9 +239,13 @@ class _TunerBody extends StatelessWidget {
                 child: _Stage(view: view),
               ),
               const SizedBox(height: _gaugeGap),
-              NeedleGauge(
-                cents: match?.cents,
-                inTune: match?.isInTune ?? false,
+              _Fade(
+                key: const Key('fade-needle'),
+                stale: view.stale,
+                child: NeedleGauge(
+                  cents: match?.cents,
+                  inTune: match?.isInTune ?? false,
+                ),
               ),
               SizedBox(
                 height: headHeight,
@@ -422,10 +431,14 @@ class _Stage extends StatelessWidget {
               height: _noteSize * _noteLineHeight,
               child: note == null
                   ? null
-                  : _NoteLetters(
-                      note: note,
-                      cents: match!.cents,
-                      inTune: inTune,
+                  : _Fade(
+                      key: const Key('fade-note'),
+                      stale: view.stale,
+                      child: _NoteLetters(
+                        note: note,
+                        cents: match!.cents,
+                        inTune: inTune,
+                      ),
                     ),
             ),
             const SizedBox(height: 6),
@@ -433,24 +446,32 @@ class _Stage extends StatelessWidget {
               height: 20,
               child: noteAndHz == null
                   ? null
-                  : _ReadoutRow(noteAndHz: noteAndHz, cents: cents!),
+                  : _Fade(
+                      key: const Key('fade-readout'),
+                      stale: view.stale,
+                      child: _ReadoutRow(noteAndHz: noteAndHz, cents: cents!),
+                    ),
             ),
             const SizedBox(height: 10),
             SizedBox(
               height: 13,
-              child: Center(
-                child: Text(
-                  key: const Key('verdict'),
-                  match == null
-                      ? turkishUpper('Dinleniyor…')
-                      : turkishUpper(_verdict(match)),
-                  style: tunerText(
-                    size: 13,
-                    weight: 800,
-                    width: 115,
-                    spacingEm: 0.2,
-                    height: 1,
-                    color: match == null ? colors.muted : verdictColor,
+              child: _Fade(
+                key: const Key('fade-verdict'),
+                stale: view.stale,
+                child: Center(
+                  child: Text(
+                    key: const Key('verdict'),
+                    match == null
+                        ? turkishUpper('Dinleniyor…')
+                        : turkishUpper(_verdict(match)),
+                    style: tunerText(
+                      size: 13,
+                      weight: 800,
+                      width: 115,
+                      spacingEm: 0.2,
+                      height: 1,
+                      color: match == null ? colors.muted : verdictColor,
+                    ),
                   ),
                 ),
               ),
@@ -603,4 +624,19 @@ class _ReadoutRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Fades a live reading to [TunerColors.staleOpacity] while it is held.
+class _Fade extends StatelessWidget {
+  const _Fade({required this.stale, required this.child, super.key});
+
+  final bool stale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: stale ? TunerColors.of(context).staleOpacity : 1,
+    duration: tunerFadeDuration,
+    child: child,
+  );
 }

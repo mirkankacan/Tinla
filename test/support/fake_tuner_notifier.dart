@@ -94,6 +94,7 @@ Detected detectedState({
   int? manualStringIndex,
   Set<int> doneIndices = const {},
   SazSettings sazSettings = const SazSettings(),
+  bool stale = false,
 }) => Detected(
   tuning: tuning,
   manualStringIndex: manualStringIndex,
@@ -101,4 +102,5 @@ Detected detectedState({
   match: MatchResult(stringIndex: stringIndex, cents: cents),
   doneIndices: doneIndices,
   sazSettings: sazSettings,
+  stale: stale,
 );

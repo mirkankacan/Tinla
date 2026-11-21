@@ -1,4 +1,9 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:material_ui/material_ui.dart';
+
+/// Time the live <-> stale fade and the other short state changes take.
+const tunerFadeDuration = Duration(milliseconds: 120);
 
 /// Bundled variable font family (Archivo, SIL OFL 1.1), see `assets/fonts`.
 const tunerFontFamily = 'Archivo';
@@ -23,6 +28,7 @@ class TunerColors extends ThemeExtension<TunerColors> {
     required this.rulerMinor,
     required this.border,
     required this.surfaceRaised,
+    this.staleOpacity = 0.5,
   });
 
   /// Patina green: used only for the in-tune and done states.
@@ -64,6 +70,10 @@ class TunerColors extends ThemeExtension<TunerColors> {
   /// Chip and head fill, one step above the ground.
   final Color surfaceRaised;
 
+  /// Opacity of a held reading (note, cents, needle, verdict) after the pitch
+  /// was lost; the colours keep their meaning.
+  final double staleOpacity;
+
   /// The one palette of the app.
   static const standard = TunerColors(
     inTune: Color(0xFF3FA37F),
@@ -100,6 +110,7 @@ class TunerColors extends ThemeExtension<TunerColors> {
     Color? rulerMinor,
     Color? border,
     Color? surfaceRaised,
+    double? staleOpacity,
   }) => TunerColors(
     inTune: inTune ?? this.inTune,
     warning: warning ?? this.warning,
@@ -114,6 +125,7 @@ class TunerColors extends ThemeExtension<TunerColors> {
     rulerMinor: rulerMinor ?? this.rulerMinor,
     border: border ?? this.border,
     surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+    staleOpacity: staleOpacity ?? this.staleOpacity,
   );
 
   @override
@@ -133,6 +145,7 @@ class TunerColors extends ThemeExtension<TunerColors> {
       rulerMinor: Color.lerp(rulerMinor, other.rulerMinor, t)!,
       border: Color.lerp(border, other.border, t)!,
       surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t)!,
+      staleOpacity: lerpDouble(staleOpacity, other.staleOpacity, t)!,
     );
   }
 }

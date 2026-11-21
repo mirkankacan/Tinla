@@ -74,6 +74,10 @@ void _expectTouchTarget(WidgetTester tester, Finder finder) {
   expect(size.height, greaterThanOrEqualTo(48), reason: '$finder height');
 }
 
+Set<int> headstockDone(WidgetTester tester) => tester
+    .widget<InstrumentHeadstock>(find.byType(InstrumentHeadstock))
+    .doneIndices;
+
 void main() {
   setUpAll(loadTunerFont);
 
@@ -93,6 +97,146 @@ void main() {
     testWidgets('starts the notifier once on first show', (tester) async {
       final fake = await _pump(tester, _listening(_guitar));
       expect(fake.notifier.calls, ['start']);
+    });
+  });
+
+  group('stale (held) reading', () {
+    AnimatedOpacity fade(WidgetTester tester, String key) =>
+        tester.widget<AnimatedOpacity>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        );
+    const fadedParts = [
+      'fade-note',
+      'fade-readout',
+      'fade-needle',
+      'fade-verdict',
+    ];
+
+    testWidgets('live reading is fully opaque', (tester) async {
+      await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 7),
+      );
+      for (final key in fadedParts) {
+        expect(fade(tester, key).opacity, 1, reason: key);
+      }
+    });
+
+    testWidgets('stale reading fades note, readout, needle and verdict', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 7, stale: true),
+      );
+      for (final key in fadedParts) {
+        expect(fade(tester, key).opacity, _colors.staleOpacity, reason: key);
+        expect(fade(tester, key).opacity, lessThan(1));
+      }
+    });
+
+    testWidgets('the fade uses the theme duration', (tester) async {
+      await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 7, stale: true),
+      );
+      for (final key in fadedParts) {
+        expect(fade(tester, key).duration, tunerFadeDuration, reason: key);
+      }
+      expect(tunerFadeDuration, const Duration(milliseconds: 120));
+    });
+
+    testWidgets('a stale in-tune reading stays green and is faded', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 1, stale: true),
+      );
+      await _settle(tester);
+      expect(_text(tester, 'note').style!.color, _colors.inTune);
+      expect(_text(tester, 'verdict').style!.color, _colors.inTune);
+      expect(fade(tester, 'fade-note').opacity, _colors.staleOpacity);
+      expect(
+        tester.widget<NeedleGauge>(find.byType(NeedleGauge)).inTune,
+        isTrue,
+      );
+    });
+
+    testWidgets('going live <-> stale animates over the theme duration', (
+      tester,
+    ) async {
+      final fake = await _pump(
+        tester,
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 7),
+      );
+      fake.notifier.emit(
+        detectedState(tuning: _guitar, stringIndex: 1, cents: 7, stale: true),
+      );
+      await tester.pump();
+      await tester.pump(tunerFadeDuration ~/ 2);
+      final half = tester
+          .widget<FadeTransition>(
+            find.descendant(
+              of: find.byKey(const Key('fade-note')),
+              matching: find.byType(FadeTransition),
+            ),
+          )
+          .opacity
+          .value;
+      expect(half, lessThan(1));
+      expect(half, greaterThan(_colors.staleOpacity));
+      await tester.pump(tunerFadeDuration);
+      expect(
+        tester
+            .widget<FadeTransition>(
+              find.descendant(
+                of: find.byKey(const Key('fade-note')),
+                matching: find.byType(FadeTransition),
+              ),
+            )
+            .opacity
+            .value,
+        _colors.staleOpacity,
+      );
+    });
+
+    testWidgets('the headstock and the mode badge are not faded', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        detectedState(
+          tuning: _guitar,
+          stringIndex: 1,
+          cents: 7,
+          stale: true,
+          doneIndices: const {0},
+        ),
+      );
+      expect(
+        find.ancestor(
+          of: find.byType(InstrumentHeadstock),
+          matching: find.byType(AnimatedOpacity),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('mode-badge')),
+          matching: find.byType(AnimatedOpacity),
+        ),
+        findsNothing,
+      );
+      expect(headstockDone(tester), {0});
+    });
+
+    testWidgets('listening (no reading) is not faded', (tester) async {
+      await _pump(tester, _listening(_guitar));
+      expect(fade(tester, 'fade-verdict').opacity, 1);
     });
   });
 
