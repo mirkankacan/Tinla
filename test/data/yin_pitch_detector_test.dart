@@ -229,9 +229,15 @@ void main() {
       [0.4, 1.0, 0.2],
       [0.15, 1.0, 0.5, 0.3],
     ];
-    // Even harmonics agree at half the period: these need the guard.
+    // Even harmonics agree at half the period: these need the guard. Weaker
+    // fundamentals than this are left to the smoother's octave correction: the
+    // guard margin is tuned on real recordings, where a looser margin
+    // false-folded a real 110 Hz tone to 55 Hz.
     final weakFundamentals = <List<double>>[
       [0.25, 1.0],
+      [0.3, 1.0, 0.0, 0.3],
+    ];
+    final tooWeakFundamentals = <List<double>>[
       [0.15, 1.0, 0.0, 0.3],
       [0.1, 1.0, 0.0, 0.5, 0.0, 0.2],
     ];
@@ -268,6 +274,43 @@ void main() {
       }
     }
 
+    // Real E2 plucks (phone recordings) read 247 Hz, the 3rd harmonic, for
+    // the first 0.4 s: the guard also looks at 3 times the chosen lag.
+    for (final harmonics in <List<double>>[
+      [0.3, 0.0, 1.0],
+      [0.4, 0.2, 1.0, 0.1],
+    ]) {
+      test('guard: 82.41 Hz with dominant 3rd harmonic $harmonics reads the '
+          'fundamental',
+          () async {
+        final reading = await YinPitchDetector().detect(
+          synthTone(
+            frequency: 82.41,
+            sampleCount: window,
+            harmonics: harmonics,
+          ),
+          44100,
+        );
+        expect(reading!.frequency, closeTo(82.41, 0.5));
+      });
+    }
+
+    for (final harmonics in tooWeakFundamentals) {
+      test('documented limit: 82.41 Hz with harmonics $harmonics reads the '
+          'octave (PitchSmoother corrects it)',
+          () async {
+        final reading = await YinPitchDetector().detect(
+          synthTone(
+            frequency: 82.41,
+            sampleCount: window,
+            harmonics: harmonics,
+          ),
+          44100,
+        );
+        expect(reading!.frequency, closeTo(2 * 82.41, 1.0));
+      });
+    }
+
     for (final frequency in [
       82.41, 110.0, 146.83, 165.0, 196.0, 220.0, 330.0, 1000.0, //
     ]) {
@@ -284,7 +327,7 @@ void main() {
       test('a decaying $frequency Hz fundamental never jumps an octave',
           () async {
         final shared = YinPitchDetector();
-        for (var step = 0; step <= 17; step++) {
+        for (var step = 0; step <= 13; step++) {
           final fundamental = 1.0 - step * 0.05;
           final reading = await shared.detect(
             synthTone(

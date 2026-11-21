@@ -12,17 +12,20 @@ import '../../domain/services/pitch_smoother.dart'
 /// below it is taken as the period.
 const double _yinThreshold = 0.15;
 
-/// How much lower the CMND at twice the chosen lag must be to prefer it.
+/// How much lower the CMND at 2 or 3 times the chosen lag must be to prefer it.
 ///
-/// A pure tone has near-equal CMND at tau and 2 tau, so it keeps tau. A
-/// decaying low string whose 2nd harmonic dominates has a clearly deeper dip
-/// at 2 tau (its true period).
-const double _octaveMargin = 0.01;
+/// A pure tone has near-equal CMND at tau and 2 tau, so it keeps tau. A low
+/// string whose 2nd or 3rd harmonic dominates has a clearly deeper dip at its
+/// true period. Tuned on phone recordings of a guitar: a margin of 0.01 (with
+/// threshold 0.10) folded a real 110 Hz tone to 55 Hz for most of its
+/// ring-out; margins 0.03 to 0.05 with threshold 0.05 are the stable plateau,
+/// 0.02 and 0.08 are not.
+const double _octaveMargin = 0.04;
 
-/// The CMND at twice the chosen lag must also be below this to be accepted.
-const double _octaveThreshold = 0.10;
+/// The CMND at the multiple must also be below this to be accepted.
+const double _octaveThreshold = 0.05;
 
-/// Half-width in lags of the search around twice the chosen lag.
+/// Half-width in lags of the search around 2 and 3 times the chosen lag.
 const int _octaveSearchRadius = 2;
 
 /// Windows with a lower RMS than this carry no usable pitch information.
@@ -42,9 +45,11 @@ const double _silenceRms = 1e-6;
 /// accepted frequency) up to `tauMax = ceil(sampleRate / 55) + 1` (lowest
 /// accepted frequency plus one lag for interpolation), never above half the
 /// window. Once the first dip is resolved the loop continues only up to
-/// `min(2 * tau + 3, tauMax)` for the octave guard, which inspects the CMND
-/// around twice the chosen lag and prefers it when it is clearly deeper, so a
-/// decayed fundamental under a strong 2nd harmonic is not read an octave high.
+/// `min(3 * tau + 3, tauMax)` for the octave guard, which inspects the CMND
+/// around two and three times the chosen lag and prefers the deepest when it
+/// is clearly deeper, so a weak fundamental under a strong 2nd or 3rd harmonic
+/// is not read an octave or a twelfth high. Fundamentals weaker than roughly
+/// 12 dB under the harmonic are left to `PitchSmoother`'s octave correction.
 /// High tones therefore stay cheap, while a low tone (tau near 400) costs up
 /// to about the worst case, roughly twice the unguarded cost (desktop JIT,
 /// 110 Hz sine: 1.7 ms before, 3.2 ms after); noise stays bounded by about
@@ -132,7 +137,7 @@ class YinPitchDetector implements PitchDetector {
         // computing up to the octave guard's search range plus one lag, so
         // the interpolation neighbour of its best lag is always fresh.
         resolved = true;
-        lastLag = min(2 * chosenLag + _octaveSearchRadius + 1, tauMax);
+        lastLag = min(3 * chosenLag + _octaveSearchRadius + 1, tauMax);
       }
     }
 
@@ -154,25 +159,28 @@ class YinPitchDetector implements PitchDetector {
     );
   }
 
-  /// Returns the deepest CMND lag near twice [lag] when clearly better.
+  /// Returns the deepest CMND lag near 2x or 3x [lag] when clearly better.
   int _octaveGuard(int lag, int lastLag) {
     final normalized = _normalized;
-    final first = 2 * lag - _octaveSearchRadius;
-    if (first > lastLag) {
-      return lag;
-    }
-    var best = first;
-    final last = min(2 * lag + _octaveSearchRadius, lastLag);
-    for (var candidate = first + 1; candidate <= last; candidate++) {
-      if (normalized[candidate] < normalized[best]) {
-        best = candidate;
+    var result = lag;
+    var resultValue = normalized[lag];
+    for (final multiple in const [2, 3]) {
+      final first = multiple * lag - _octaveSearchRadius;
+      if (first > lastLag) break;
+      var best = first;
+      final last = min(multiple * lag + _octaveSearchRadius, lastLag);
+      for (var candidate = first + 1; candidate <= last; candidate++) {
+        if (normalized[candidate] < normalized[best]) best = candidate;
+      }
+      final value = normalized[best];
+      if (value < _octaveThreshold &&
+          value < normalized[lag] - _octaveMargin &&
+          value < resultValue) {
+        result = best;
+        resultValue = value;
       }
     }
-    final value = normalized[best];
-    if (value < _octaveThreshold && value < normalized[lag] - _octaveMargin) {
-      return best;
-    }
-    return lag;
+    return result;
   }
 
   /// Parabolic interpolation around [lag]; only when the centre is the minimum.
