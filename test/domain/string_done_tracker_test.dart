@@ -24,8 +24,25 @@ void main() {
     expect(tracker.update(stringIndex: 1, cents: 2), {1});
   });
 
-  test('exactly 5 cents is in band', () {
+  test('default band is 3 cents', () {
+    expect(StringDoneTracker().doneBandCents, 3.0);
+  });
+
+  test('exactly 3 cents is in band', () {
     final tracker = StringDoneTracker();
+    _feed(tracker, 0, -3, 12);
+    expect(tracker.update(stringIndex: 0, cents: 3), {0});
+  });
+
+  test('3.01 cents is out of band and breaks the run', () {
+    final tracker = StringDoneTracker();
+    _feed(tracker, 0, 2, 12);
+    expect(tracker.update(stringIndex: 0, cents: 3.01), isEmpty);
+    expect(tracker.update(stringIndex: 0, cents: 2), isEmpty);
+  });
+
+  test('a custom band of 5 cents still works', () {
+    final tracker = StringDoneTracker(doneBandCents: 5);
     _feed(tracker, 0, -5, 12);
     expect(tracker.update(stringIndex: 0, cents: 5), {0});
   });

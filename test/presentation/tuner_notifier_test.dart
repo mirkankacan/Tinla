@@ -426,7 +426,10 @@ void main() {
       final held = readState() as Detected;
       expect(held.stale, isTrue);
       expect(held.match.stringIndex, 1);
-      // Warm start: two stable frames lock the same string again.
+      // Warm start: once the attack frames are over, two stable frames lock
+      // the same string again.
+      await feedPluck(110, 0.5, defaultWarmAttackSkipFrames);
+      expect((readState() as Detected).stale, isTrue);
       await feedPluck(110, 0.5, 1);
       final live = readState() as Detected;
       expect(live.stale, isFalse);
@@ -490,6 +493,70 @@ void main() {
       await feedPluck(110, 0.13, defaultAcquisitionFrames - 1);
       expect((readState() as Detected).stale, isFalse);
     });
+
+    // 112 Hz is 31 cents sharp of A: never in the done band, so no chime mutes
+    // the frames.
+    /// Pitchless frames alternating 0.02 and 0.05 (a rise of 2.5x every other
+    /// frame): taps, syllables or handling noise.
+    Future<void> noisyFrames(int count) async {
+      for (var i = 0; i < count; i++) {
+        await feedPluck(0, i.isEven ? 0.02 : 0.05, 1);
+      }
+    }
+
+    test(
+      'repeated pitchless plucks end in Listening after the warm memory',
+      () async {
+        await controller().start();
+        await feedPluck(112, 0.1, defaultWarmMinLockFrames + 4);
+        await noisyFrames(defaultWarmMemoryFrames - 10);
+        expect((readState() as Detected).stale, isTrue);
+        await noisyFrames(10 + displayHoldFrames + 12);
+        expect(readState(), isA<Listening>());
+      },
+    );
+
+    test('a real frequency resets the cap', () async {
+      await controller().start();
+      await feedPluck(112, 0.1, defaultWarmMinLockFrames + 4);
+      await noisyFrames(defaultWarmMemoryFrames - 10);
+      // The string rings again: a fresh lock (cold, 5 stable frames).
+      await feedPluck(112, 0.1, defaultAcquisitionFrames);
+      expect((readState() as Detected).stale, isFalse);
+      await noisyFrames(defaultWarmMemoryFrames - 10);
+      expect((readState() as Detected).stale, isTrue);
+    });
+
+    test('a same-string repeat every 2.5 s is unaffected by the cap', () async {
+      await controller().start();
+      for (var round = 0; round < 3; round++) {
+        await feedPluck(112, 0.1, defaultWarmMinLockFrames + 4);
+        expect((readState() as Detected).stale, isFalse, reason: '$round');
+        // 55 frames of silence: the hold runs out, then the next pluck.
+        await feedPluck(0, 0.001, 55);
+        expect(readState(), isA<Listening>(), reason: '$round');
+        await feedPluck(112, 0.5, 1);
+      }
+    });
+
+    for (final (name, action)
+        in <(String, Future<void> Function(TunerNotifier))>[
+          ('selectTuning', (n) => n.selectTuning(_byId('drop-d'))),
+          ('selectString', (n) async => n.selectString(2)),
+          ('clearString', (n) async => n.clearString()),
+          ('stopListening', (n) => n.stopListening()),
+        ]) {
+      test('$name ends a hold that a pluck restarted', () async {
+        final notifier = controller();
+        await notifier.start();
+        await feedPluck(112, 0.1, defaultWarmMinLockFrames + 4);
+        await feedPluck(0, 0.001, 6 + displayHoldFrames - 2);
+        await feedPluck(0, 0.5, 1);
+        expect((readState() as Detected).stale, isTrue);
+        await action(notifier);
+        expect(readState(), isA<Listening>());
+      });
+    }
 
     test('a plain loss still holds the last reading', () async {
       await controller().start();

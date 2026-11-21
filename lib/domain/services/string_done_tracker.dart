@@ -6,7 +6,7 @@
 class StringDoneTracker {
   StringDoneTracker({
     this.holdFrames = 13,
-    this.doneBandCents = 5.0,
+    this.doneBandCents = 3.0,
     this.releaseCents = 15.0,
     this.releaseFrames = 3,
   }) {
@@ -28,6 +28,11 @@ class StringDoneTracker {
   final int holdFrames;
 
   /// A frame counts as in band when |cents| is at most this.
+  ///
+  /// 3 cents: on the recordings 30 of 32 real plucks hold a 13-frame run inside
+  /// 3 cents of their own settled pitch (the same as at 5 cents; the other two
+  /// carry octave errors), and the pipeline's own error on a clean tone is
+  /// below 0.1 cent.
   final double doneBandCents;
 
   /// A frame counts toward release when |cents| is above this.

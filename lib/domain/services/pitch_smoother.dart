@@ -114,8 +114,13 @@ const defaultWarmMemoryFrames = 110;
 /// A lock is only remembered when it lasted this many frames: a string rings
 /// for a second or more, a hummed or spoken sound only briefly. 12 to 20 give
 /// the same result on the recordings (voice back to 7 of 129 frames); 0 gives
-/// 19.
+/// 19. A series of short locks never refreshes the memory, so repeated muted
+/// plucks fall back to the cold rule about 5 s after the last long lock.
 const defaultWarmMinLockFrames = 12;
+
+/// Frames after a pluck whose readings never count toward a warm start: the
+/// attack of a low string often reads its 3rd harmonic for a frame or two.
+const defaultWarmAttackSkipFrames = 2;
 
 /// Once locked, an accepted frame within this many cents of the median
 /// continues the lock (a peg being turned moves the pitch quickly); a frame
@@ -155,6 +160,7 @@ class PitchSmoother {
     this.warmToleranceCents = defaultWarmToleranceCents,
     this.warmMemoryFrames = defaultWarmMemoryFrames,
     this.warmMinLockFrames = defaultWarmMinLockFrames,
+    this.warmAttackSkipFrames = defaultWarmAttackSkipFrames,
   }) {
     if (warmAcquisitionFrames < 1) {
       throw ArgumentError.value(
@@ -235,9 +241,14 @@ class PitchSmoother {
   /// A lock must have lasted this many frames to be remembered.
   final int warmMinLockFrames;
 
+  /// Frames from a pluck on that do not count toward a warm start.
+  final int warmAttackSkipFrames;
+
   final NoiseFloorTracker _noiseFloor = NoiseFloorTracker();
   final Queue<double> _accepted = Queue<double>();
   final Queue<double> _pending = Queue<double>();
+  final Queue<double> _warm = Queue<double>();
+  var _framesSincePluck = 1 << 30;
   var _rejectedInARow = 0;
   double? _lastLevel;
 
@@ -271,8 +282,10 @@ class PitchSmoother {
   /// passed when there is no reading, so silent frames still teach the floor.
   double? add(PitchReading? reading, {double? level}) {
     if (_remembered != null) _framesSinceLockEnd++;
+    _framesSincePluck++;
     final frameLevel = level ?? reading?.level;
     _startedNewSound = _isPluck(frameLevel);
+    if (_startedNewSound) _framesSincePluck = 0;
     if (frameLevel != null && frameLevel.isFinite) {
       _previousFrameLevel = frameLevel;
     }
@@ -320,12 +333,14 @@ class PitchSmoother {
     _lockedFrames = 0;
     _accepted.clear();
     _pending.clear();
+    _warm.clear();
     _lastLevel = null;
   }
 
   /// A frame that does not count: gated out or outside the continuation band.
   double? _miss() {
     _pending.clear();
+    _warm.clear();
     if (_rejectedInARow < dropoutFrames) {
       _rejectedInARow++;
     }
@@ -342,16 +357,21 @@ class PitchSmoother {
     _rejectedInARow = 0;
     _pending.addLast(frequency);
     if (_pending.length > acquisitionFrames) _pending.removeFirst();
+    if (_framesSincePluck >= warmAttackSkipFrames) {
+      _warm.addLast(frequency);
+      if (_warm.length > warmAcquisitionFrames) _warm.removeFirst();
+    } else {
+      _warm.clear();
+    }
     final remembered = _remembered;
     if (remembered != null) {
       if (_framesSinceLockEnd > warmMemoryFrames) {
         _remembered = null;
-      } else if (_pending.length >= warmAcquisitionFrames) {
-        final recent = _pending.skip(_pending.length - warmAcquisitionFrames);
-        final middle = _stableMedian(recent.toList());
+      } else if (_warm.length >= warmAcquisitionFrames) {
+        final middle = _stableMedian(_warm.toList());
         if (middle != null &&
             _cents(middle, remembered).abs() <= warmToleranceCents) {
-          return _lock(recent);
+          return _lock(_warm);
         }
       }
     }
@@ -374,6 +394,7 @@ class PitchSmoother {
     final list = frames.toList();
     _accepted.addAll(list.skip(math.max(0, list.length - windowSize)));
     _pending.clear();
+    _warm.clear();
     _lockedFrames = list.length;
     return _median();
   }
@@ -383,8 +404,9 @@ class PitchSmoother {
 
   /// A rise of [newPluckLevelRatio] over the previous frame, to a level that
   /// passes the level gate. Independent of the pitch gates and of the lock: a
-  /// pluck whose attack frames are unclear, or that follows a dropout, still
-  /// makes whatever was shown stale.
+  /// pluck whose attack frames are unclear, or that follows a dropout, is still
+  /// a pluck. It restarts the display hold in the notifier and, for
+  /// [warmAttackSkipFrames] frames, keeps its attack out of the warm start.
   bool _isPluck(double? level) {
     final previous = _previousFrameLevel;
     if (level == null || !level.isFinite || previous == null) return false;

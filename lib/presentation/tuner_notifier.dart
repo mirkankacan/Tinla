@@ -9,6 +9,7 @@ import '../domain/entities/tuning.dart';
 import '../domain/repositories/mic_permission_repository.dart';
 import '../domain/repositories/saz_settings_repository.dart';
 import '../domain/services/done_feedback.dart';
+import '../domain/services/pitch_smoother.dart' show defaultWarmMemoryFrames;
 import '../domain/services/string_done_tracker.dart';
 import '../domain/services/string_matcher.dart';
 import '../domain/tunings.dart';
@@ -36,6 +37,12 @@ class TunerNotifier extends Notifier<TunerState> {
   /// Last real frequency, shown (stale) for [displayHoldFrames] after a loss.
   double? _heldFrequency;
   int _holdFramesLeft = 0;
+
+  /// Frames since the last real frequency. A pluck restarts the hold only while
+  /// this is within [defaultWarmMemoryFrames]: beyond that the smoother can no
+  /// longer warm start, and speech or handling noise must not keep an old
+  /// reading on screen for ever.
+  int _framesWithoutPitch = 0;
   Set<int> _doneIndices = const {};
 
   /// Microphone frames before this instant are ignored: the done chime sounds
@@ -168,9 +175,11 @@ class TunerNotifier extends Notifier<TunerState> {
   void _onFrame(PitchFrame frame) {
     if (_chimePlaying || _now() < _mutedUntil) return;
     final frequency = frame.frequency;
+    if (frequency == null) _framesWithoutPitch++;
     if (frequency != null) {
       _endHold();
-    } else if (frame.startedNewSound) {
+    } else if (frame.startedNewSound &&
+        _framesWithoutPitch <= defaultWarmMemoryFrames) {
       // A new pluck is not a new process: the reading stays on screen, faded,
       // and the hold starts over until the new lock replaces it (or the hold
       // runs out). Plucking the same string again continues from here.
@@ -276,6 +285,7 @@ class TunerNotifier extends Notifier<TunerState> {
   void _endHold() {
     _heldFrequency = null;
     _holdFramesLeft = 0;
+    _framesWithoutPitch = 0;
   }
 
   void _clearPitch() {

@@ -759,6 +759,7 @@ void main() {
       expect(defaultWarmToleranceCents, 50.0);
       expect(defaultWarmMemoryFrames, 110);
       expect(defaultWarmMinLockFrames, 12);
+      expect(defaultWarmAttackSkipFrames, 2);
     });
 
     test('after a dropout the same pitch needs only the warm frames', () {
@@ -770,11 +771,45 @@ void main() {
       expect(outputs[2], isNotNull);
     });
 
-    test('after a new pluck (level jump) the same pitch warm starts too', () {
+    test(
+      'after a pluck the same pitch warm starts once the attack is over',
+      () {
+        final smoother = lockedAt110();
+        // The pluck frame and the next warmAttackSkipFrames - 1 frames never
+        // count toward the warm start; then 2 stable frames lock.
+        final outputs = [
+          for (var i = 0; i < defaultWarmAttackSkipFrames + 2; i++)
+            smoother.add(_reading(110, level: 0.5)),
+        ];
+        expect(
+          outputs.take(defaultWarmAttackSkipFrames + 1),
+          everyElement(isNull),
+        );
+        expect(outputs.last, 110.0);
+      },
+    );
+
+    test(
+      'the attack frames of a pluck never warm lock the previous string',
+      () {
+        // B3 was ringing; the E2 pluck attack reads its 3rd harmonic (247 Hz)
+        // for two frames, then the true pitch.
+        final smoother = PitchSmoother();
+        feed(smoother, 246.94, defaultWarmMinLockFrames + 4);
+        final attack = [
+          smoother.add(_reading(247.2, level: 0.5)),
+          smoother.add(_reading(246.8, level: 0.5)),
+          smoother.add(_reading(82.9, level: 0.5)),
+          smoother.add(_reading(82.7, level: 0.5)),
+        ];
+        expect(attack, everyElement(isNull));
+      },
+    );
+
+    test('frames after a dropout without a pluck warm start at once', () {
       final smoother = lockedAt110();
-      expect(smoother.add(_reading(110, level: 0.5)), isNull);
-      expect(smoother.startedNewSound, isTrue);
-      expect(smoother.add(_reading(110, level: 0.5)), 110.0);
+      dropout(smoother);
+      expect(feed(smoother, 110, 2).last, 110.0);
     });
 
     test(
@@ -832,20 +867,18 @@ void main() {
       }
     });
 
-    test('a short lock (voice) is not remembered', () {
+    test('a lock shorter than warmMinLockFrames is not remembered', () {
       final smoother = PitchSmoother();
-      feed(smoother, 110, defaultWarmMinLockFrames + 2);
-      // A second, short lock after a dropout: 5 frames, then lost.
+      feed(smoother, 110, defaultWarmMinLockFrames - 2);
       dropout(smoother);
-      feed(smoother, 220, defaultAcquisitionFrames);
+      expect(feed(smoother, 110, 2).last, isNull);
+    });
+
+    test('a lock of warmMinLockFrames is remembered', () {
+      final smoother = PitchSmoother();
+      feed(smoother, 110, defaultWarmMinLockFrames + 4);
       dropout(smoother);
-      // Nothing remembered from the short 220 Hz lock; the old 110 Hz memory
-      // is kept: 220 is cold, 110 is warm.
-      expect(feed(smoother, 220, 2).last, isNull);
-      final other = PitchSmoother();
-      feed(other, 110, defaultWarmMinLockFrames - 2);
-      dropout(other);
-      expect(feed(other, 110, 2).last, isNull);
+      expect(feed(smoother, 110, 2).last, isNotNull);
     });
 
     test('a short lock keeps the older memory', () {
