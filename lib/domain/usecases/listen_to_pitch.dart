@@ -1,3 +1,4 @@
+import '../entities/pitch_frame.dart';
 import '../repositories/audio_input_repository.dart';
 import '../services/pitch_detector.dart';
 import '../services/signal_level.dart';
@@ -21,17 +22,19 @@ class ListenToPitch {
   /// Stable frames the smoother needs before it emits a pitch.
   final int acquisitionFrames;
 
-  /// Starts capture on first listen. Emits the smoothed frequency, or null when
-  /// there is no usable pitch. Cancelling the stream stops the input.
-  Stream<double?> call() {
+  /// Starts capture on first listen. Emits the smoothed frequency, or a frame
+  /// without one when there is no usable pitch. Cancelling the stream stops the
+  /// input.
+  Stream<PitchFrame> call() {
     final smoother = PitchSmoother(acquisitionFrames: acquisitionFrames);
     return _input.windows().asyncMap((window) async {
       final reading = await _detector.detect(window, sampleRate);
       // Unpitched windows carry no reading but still show the room level.
-      return smoother.add(
+      final frequency = smoother.add(
         reading,
         level: reading == null ? rootMeanSquare(window) : null,
       );
+      return PitchFrame(frequency, startedNewSound: smoother.startedNewSound);
     });
   }
 }

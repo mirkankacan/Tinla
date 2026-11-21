@@ -34,27 +34,40 @@ const octaveToleranceCents = 40.0;
 ///
 /// A ringing string only decays, so a rise is a new pluck or a voice. A low
 /// ratio also keeps a soft pluck at 2x or 3x of a ringing pitch from being
-/// mapped back into the old octave. On the recordings 1.2 to 1.3 give the
-/// same result (a steady hum with a level ripple of about 1.35 stops locking;
-/// plucks lose 0.02 s on average); 1.4 and above do not.
+/// mapped back into the old octave.
+///
+/// Evidence (private phone recordings, not in the repo; the harness is a
+/// throwaway): ratios 1.2 to 1.3 behave the same (a hum with a level ripple of
+/// about 1.35 stops locking, plucks lose 0.02 s on average); 1.4 and above do
+/// not. Risk: every rise of this size inside a ring-out drops the lock for
+/// about 5 frames (0.23 s). Real ring-outs had 6 such rises in 1580 frame
+/// pairs; a synthetic tone with 20% amplitude modulation at 1 to 5 Hz had
+/// none, 30% at 3 Hz dropped once, 30% at 5 Hz (beating faster than the hop
+/// can follow) lost the lock for most of the time.
 const newNoteLevelRatio = 1.25;
 
 /// Octave correction needs at least this many accepted readings of history, so
-/// a wrong first reading (attack frames) can not anchor the octave alone. The
-/// history holds at most `windowSize` readings: with a smaller window the
-/// correction never runs.
+/// a wrong first reading (attack frames) can not anchor the octave alone. It is
+/// also the smallest allowed `windowSize`.
 const octaveMinHistory = 3;
 
 /// Consecutive accepted frames that must agree before a pitch is emitted.
 ///
 /// Speech and humming pass the clarity and level gates but their pitch moves
 /// from frame to frame, while a plucked string holds still. The cost is
-/// `acquisitionFrames` hops of latency at the start of a note (about 0.2 s).
-/// Tuned on phone recordings: 5 frames within 6 cents (any tolerance 5 to 7
-/// gives the same result; 8 is a cliff) rejects speech but not a steady hum.
+/// `acquisitionFrames` hops of latency at the start of a note (a median of
+/// about 0.25 s, up to 1 s for a wobbly attack).
+///
+/// Evidence (private phone recordings, not in the repo), with
+/// [newNoteLevelRatio] 1.25: 5 frames within 6 cents emit 7 of 129 accepted
+/// voice frames with no wrong-string or octave-off frame on any pluck;
+/// tolerances 5 to 7 give the same, 8 is a cliff (44 voice frames), 4 costs
+/// 0.02 s more per pluck. 4 frames and 6 frames at tolerance 6 are worse
+/// (wrong strings from a wrong first octave, resp. 17 wrong frames).
 const defaultAcquisitionFrames = 5;
 
-/// How far (in cents) the acquisition frames may lie from their median.
+/// How far (in cents) each acquisition frame may lie from the median of the
+/// acquisition frames (so the extremes can be up to twice this apart).
 const defaultAcquisitionToleranceCents = 6.0;
 
 /// Once locked, an accepted frame within this many cents of the median
@@ -106,8 +119,13 @@ class PitchSmoother {
         'must be > 0',
       );
     }
-    if (windowSize < 1) {
-      throw ArgumentError.value(windowSize, 'windowSize', 'must be > 0');
+    if (windowSize < octaveMinHistory) {
+      throw ArgumentError.value(
+        windowSize,
+        'windowSize',
+        'must be >= $octaveMinHistory (octaveMinHistory), or the octave '
+            'correction could never run',
+      );
     }
     if (dropoutFrames < 1) {
       throw ArgumentError.value(dropoutFrames, 'dropoutFrames', 'must be > 0');
@@ -132,8 +150,17 @@ class PitchSmoother {
   var _rejectedInARow = 0;
   double? _lastLevel;
 
+  /// True when the last [add] dropped the history because the level rose by
+  /// [newNoteLevelRatio]: a new sound began and the old reading is stale.
+  bool get startedNewSound => _startedNewSound;
+  var _startedNewSound = false;
+
   /// Feeds one frame. Returns the median of the last [windowSize] accepted
   /// frequencies, or null when there is no usable pitch.
+  ///
+  /// Null is also returned while a pitch is being acquired: until
+  /// [acquisitionFrames] accepted frames agree, and again after a dropout or a
+  /// new sound.
   ///
   /// A single rejected frame keeps returning the last median. After
   /// [dropoutFrames] consecutive rejected frames the history is cleared and
@@ -142,6 +169,7 @@ class PitchSmoother {
   /// [level] is the window RMS; it defaults to `reading.level` and must be
   /// passed when there is no reading, so silent frames still teach the floor.
   double? add(PitchReading? reading, {double? level}) {
+    _startedNewSound = false;
     final frameLevel = level ?? reading?.level;
     if (!_isAccepted(reading, frameLevel)) {
       if (frameLevel != null) _noiseFloor.update(frameLevel);
@@ -150,6 +178,7 @@ class PitchSmoother {
     final last = _lastLevel;
     if (last != null && frameLevel! >= last * newNoteLevelRatio) {
       _clearHistory();
+      _startedNewSound = true;
     }
     _lastLevel = frameLevel;
     final frequency = reading!.frequency;

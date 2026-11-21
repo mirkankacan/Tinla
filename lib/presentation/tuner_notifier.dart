@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/entities/pitch_frame.dart';
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
 import '../domain/repositories/mic_permission_repository.dart';
@@ -25,7 +26,7 @@ const displayHoldFrames = 22;
 /// Owns the tuner session: mic stream, selection, matching and persistence.
 class TunerNotifier extends Notifier<TunerState> {
   final StringDoneTracker _tracker = StringDoneTracker();
-  StreamSubscription<double?>? _subscription;
+  StreamSubscription<PitchFrame>? _subscription;
   int _session = 0;
   Tuning _baseTuning = standardTuning;
   SazSettings _sazSettings = const SazSettings();
@@ -94,7 +95,7 @@ class TunerNotifier extends Notifier<TunerState> {
     _mutedUntil = Duration.zero;
     _clearPitch();
     state = _buildState();
-    _subscription = _listenToPitch().listen(_onFrequency, onError: _onMicError);
+    _subscription = _listenToPitch().listen(_onFrame, onError: _onMicError);
     unawaited(_report(_doneFeedback.prepare, 'while preparing the chime'));
   }
 
@@ -164,9 +165,12 @@ class TunerNotifier extends Notifier<TunerState> {
     state = MicUnavailable(error: error);
   }
 
-  void _onFrequency(double? frequency) {
+  void _onFrame(PitchFrame frame) {
     if (_chimePlaying || _now() < _mutedUntil) return;
-    if (frequency != null) {
+    final frequency = frame.frequency;
+    if (frequency != null || frame.startedNewSound) {
+      // A new sound makes the old reading stale at once: it must not stay on
+      // screen while the new pitch is still being acquired.
       _endHold();
     } else if (_frequency != null) {
       _heldFrequency = _frequency;

@@ -195,7 +195,12 @@ void main() {
       });
     }
 
-    for (final (ringingPitch, factor) in [(110.0, 2.0), (196.0, 3.0)]) {
+    for (final (ringingPitch, factor) in [
+      (110.0, 2.0),
+      (196.0, 0.5),
+      (82.41, 3.0),
+      (196.0, 1 / 3),
+    ]) {
       for (final sign in [1, -1]) {
         double pitchAt(int cents) =>
             ringingPitch * factor * math.pow(2, sign * cents / 1200);
@@ -211,7 +216,11 @@ void main() {
 
             final mapped = run(pitchAt(39));
             expect(mapped, everyElement(isNotNull));
-            expect(mapped.last, closeTo(ringingPitch, 5.0));
+            // Mapped values lie within 39 cents of the ringing pitch.
+            expect(
+              mapped.last,
+              closeTo(ringingPitch, ringingPitch * 0.0228 + 0.01),
+            );
             // Not mapped: rejects, so the lock drops after the dropout.
             expect(run(pitchAt(41)), contains(isNull));
           },
@@ -417,6 +426,12 @@ void main() {
       () => PitchSmoother(acquisitionFrames: 1, dropoutFrames: 0),
       throwsArgumentError,
     );
+    // The octave correction needs octaveMinHistory readings of history.
+    expect(
+      () => PitchSmoother(windowSize: octaveMinHistory - 1),
+      throwsArgumentError,
+    );
+    expect(PitchSmoother(windowSize: octaveMinHistory), isNotNull);
     expect(() => PitchSmoother(acquisitionFrames: 0), throwsArgumentError);
     expect(
       () => PitchSmoother(acquisitionToleranceCents: 0),
@@ -554,9 +569,23 @@ void main() {
       expect(smoother.add(_reading(110)), 110.0);
     });
 
-    test('a new pluck (level jump) acquires afresh', () {
+    test('a new pluck (level jump) acquires afresh: K frames, then lock', () {
       final smoother = locked();
-      expect(smoother.add(_reading(110, level: 0.5)), isNull);
+      // The jump frame and the next two only fill the acquisition buffer.
+      for (var i = 0; i < 3; i++) {
+        expect(smoother.add(_reading(220, level: 0.5)), isNull, reason: '$i');
+        expect(smoother.startedNewSound, i == 0, reason: 'flag $i');
+      }
+      expect(smoother.add(_reading(220, level: 0.5)), 220.0);
+      expect(smoother.startedNewSound, isFalse);
+    });
+
+    test('startedNewSound is false for a dropout and for plain rejects', () {
+      final smoother = locked();
+      for (var i = 0; i < 6; i++) {
+        smoother.add(null);
+        expect(smoother.startedNewSound, isFalse);
+      }
     });
 
     test('an octave error keeps the lock and is mapped', () {
@@ -575,6 +604,82 @@ void main() {
       }
 
       expect(run(), run());
+    });
+  });
+
+  group('at the default parameters', () {
+    double centsUp(double frequency, double cents) =>
+        frequency * math.pow(2, cents / 1200);
+
+    List<double?> feed(PitchSmoother smoother, List<double> frequencies) => [
+      for (final frequency in frequencies) smoother.add(_reading(frequency)),
+    ];
+
+    test('locks after exactly defaultAcquisitionFrames steady frames', () {
+      final outputs = feed(
+        PitchSmoother(),
+        List.filled(defaultAcquisitionFrames + 2, 110.0),
+      );
+      expect(outputs.take(defaultAcquisitionFrames - 1), everyElement(isNull));
+      expect(outputs.skip(defaultAcquisitionFrames - 1), everyElement(110.0));
+    });
+
+    test('frames are compared to the window median: spread may be 2x tol', () {
+      // Each frame is within tol of the median (110 Hz) but the extremes are
+      // 2 * tol apart; a pairwise rule would refuse this.
+      final inside = defaultAcquisitionToleranceCents - 0.01;
+      final outputs = feed(PitchSmoother(), [
+        centsUp(110, -inside),
+        110,
+        110,
+        110,
+        centsUp(110, inside),
+      ]);
+      expect(outputs.last, isNotNull);
+    });
+
+    test('a frame just beyond the tolerance of the median blocks the lock', () {
+      final outside = defaultAcquisitionToleranceCents + 0.01;
+      final outputs = feed(PitchSmoother(), [
+        centsUp(110, -outside),
+        110,
+        110,
+        110,
+        110,
+      ]);
+      expect(outputs.last, isNull);
+    });
+
+    test('speech-like wandering never emits', () {
+      final smoother = PitchSmoother();
+      for (var i = 0; i < 60; i++) {
+        final wander = centsUp(130, 40 * math.sin(i * 1.3));
+        expect(smoother.add(_reading(wander)), isNull, reason: 'frame $i');
+      }
+    });
+
+    test('a steady pitch survives a 100 cents per second glide', () {
+      // One hop is about 46 ms: 100 cents/s is 4.6 cents per frame.
+      final smoother = PitchSmoother();
+      feed(smoother, List.filled(defaultAcquisitionFrames, 110.0));
+      for (var i = 1; i <= 100; i++) {
+        final output = smoother.add(_reading(centsUp(110, 4.6 * i)));
+        expect(output, isNotNull, reason: 'frame $i');
+      }
+    });
+
+    test('the lock drops after the dropout and needs the frames again', () {
+      final smoother = PitchSmoother();
+      feed(smoother, List.filled(defaultAcquisitionFrames, 110.0));
+      for (var i = 0; i < 6; i++) {
+        smoother.add(null);
+      }
+      final outputs = feed(
+        smoother,
+        List.filled(defaultAcquisitionFrames, 110.0),
+      );
+      expect(outputs.take(defaultAcquisitionFrames - 1), everyElement(isNull));
+      expect(outputs.last, 110.0);
     });
   });
 }

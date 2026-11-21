@@ -4,12 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/data/datasources/audio_format.dart';
+import 'package:tinla/domain/entities/pitch_reading.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/repositories/mic_permission_repository.dart';
 import 'package:tinla/domain/repositories/saz_settings_repository.dart';
 import 'package:tinla/domain/repositories/tuning_repository.dart';
 import 'package:tinla/domain/services/done_feedback.dart';
+import 'package:tinla/domain/services/pitch_detector.dart';
+import 'package:tinla/domain/services/pitch_smoother.dart';
 import 'package:tinla/domain/tunings.dart';
 import 'package:tinla/domain/usecases/listen_to_pitch.dart';
 import 'package:tinla/presentation/providers.dart';
@@ -17,6 +20,19 @@ import 'package:tinla/presentation/tuner_notifier.dart';
 import 'package:tinla/presentation/tuner_state.dart';
 
 import '../support/fake_audio.dart';
+
+/// Window of [frequency, level]; a frequency of 0 is unpitched.
+class _LevelDetector implements PitchDetector {
+  @override
+  Future<PitchReading?> detect(Float32List samples, int sampleRate) async =>
+      samples[0] == 0
+      ? null
+      : PitchReading(
+          frequency: samples[0].toDouble(),
+          clarity: 0.95,
+          level: samples[1].toDouble(),
+        );
+}
 
 class _FakeTuningRepository implements TuningRepository {
   String? id;
@@ -78,7 +94,10 @@ void main() {
   late Duration now;
   late ProviderContainer container;
 
-  ProviderContainer newContainer() {
+  ProviderContainer newContainer({
+    int acquisitionFrames = 1,
+    PitchDetector? detector,
+  }) {
     final created = ProviderContainer(
       overrides: [
         audioInputRepositoryProvider.overrideWithValue(input),
@@ -87,9 +106,9 @@ void main() {
         listenToPitchProvider.overrideWithValue(
           ListenToPitch(
             input,
-            FakePitchDetector(),
+            detector ?? FakePitchDetector(),
             sampleRate: micSampleRate,
-            acquisitionFrames: 1,
+            acquisitionFrames: acquisitionFrames,
           ),
         ),
         micPermissionRepositoryProvider.overrideWithValue(permission),
@@ -368,6 +387,58 @@ void main() {
       await notifier.start();
       await feed(110, 1);
       expect((readState() as Detected).doneIndices, isEmpty);
+    });
+  });
+
+  group('new sound at the default acquisition', () {
+    Future<void> feedPluck(double frequency, double level, int count) async {
+      for (var i = 0; i < count; i++) {
+        input.emitWindow(Float32List.fromList([frequency, level]));
+      }
+      await pumpEventQueue();
+    }
+
+    setUp(() {
+      container = newContainer(
+        acquisitionFrames: defaultAcquisitionFrames,
+        detector: _LevelDetector(),
+      );
+    });
+
+    test(
+      'nothing is shown until the pitch is stable, then the string',
+      () async {
+        await controller().start();
+        await feedPluck(110, 0.1, defaultAcquisitionFrames - 1);
+        expect(readState(), isA<Listening>());
+        await feedPluck(110, 0.1, 1);
+        expect((readState() as Detected).match.stringIndex, 1);
+      },
+    );
+
+    test(
+      'a new pluck clears the old string at once, not after the hold',
+      () async {
+        await controller().start();
+        await feedPluck(110, 0.1, defaultAcquisitionFrames);
+        expect((readState() as Detected).match.stringIndex, 1);
+        // D string plucked: louder, so the A reading is stale immediately.
+        await feedPluck(146.83, 0.5, 1);
+        expect(readState(), isA<Listening>());
+        await feedPluck(146.83, 0.5, defaultAcquisitionFrames - 2);
+        expect(readState(), isA<Listening>());
+        await feedPluck(146.83, 0.5, 1);
+        final detected = readState() as Detected;
+        expect(detected.match.stringIndex, 2);
+        expect(detected.stale, isFalse);
+      },
+    );
+
+    test('a plain loss still holds the last reading', () async {
+      await controller().start();
+      await feedPluck(110, 0.1, defaultAcquisitionFrames);
+      await feedPluck(0, 0.1, 6);
+      expect((readState() as Detected).stale, isTrue);
     });
   });
 

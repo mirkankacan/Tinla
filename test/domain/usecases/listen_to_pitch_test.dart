@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tinla/domain/entities/pitch_frame.dart';
 import 'package:tinla/domain/entities/pitch_reading.dart';
 import 'package:tinla/domain/services/pitch_detector.dart';
 import 'package:tinla/domain/services/pitch_smoother.dart';
@@ -23,7 +24,9 @@ void main() {
 
   test('emits the smoothed frequency for steady input', () async {
     final values = <double?>[];
-    final subscription = listenToPitch().listen(values.add);
+    final subscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(values.add);
     input.emitMany(110, defaultAcquisitionFrames + 2);
     await pumpEventQueue();
     // Silent until the pitch has been stable for the acquisition frames.
@@ -38,7 +41,9 @@ void main() {
 
   test('smooths with a median over recent frames', () async {
     final values = <double?>[];
-    final subscription = listenToPitch().listen(values.add);
+    final subscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(values.add);
     input
       ..emitMany(110, defaultAcquisitionFrames)
       ..emit(300);
@@ -49,7 +54,9 @@ void main() {
 
   test('emits null once silence outlasts the dropout', () async {
     final values = <double?>[];
-    final subscription = listenToPitch().listen(values.add);
+    final subscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(values.add);
     input
       ..emitMany(110, defaultAcquisitionFrames)
       ..emitMany(0, 6);
@@ -61,10 +68,33 @@ void main() {
 
   test('a null frame before any pitch emits null', () async {
     final values = <double?>[];
-    final subscription = listenToPitch().listen(values.add);
+    final subscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(values.add);
     input.emit(0);
     await pumpEventQueue();
     expect(values, [null]);
+    await subscription.cancel();
+  });
+
+  test('a level jump emits a frame flagged as a new sound', () async {
+    final detector = _ScriptedDetector();
+    final scripted = ListenToPitch(
+      input,
+      detector,
+      sampleRate: 44100,
+      acquisitionFrames: 1,
+    );
+    final frames = <PitchFrame>[];
+    final subscription = scripted().listen(frames.add);
+    for (final level in [0.1, 0.1, 0.5]) {
+      detector.script.add(
+        PitchReading(frequency: 110, clarity: 0.95, level: level),
+      );
+      input.emitWindow(Float32List.fromList(List.filled(8, level)));
+    }
+    await pumpEventQueue();
+    expect(frames.map((frame) => frame.startedNewSound), [false, false, true]);
     await subscription.cancel();
   });
 
@@ -78,13 +108,17 @@ void main() {
 
   test('each call gets a fresh smoother', () async {
     final first = <double?>[];
-    final firstSubscription = listenToPitch().listen(first.add);
+    final firstSubscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(first.add);
     input.emitMany(110, defaultAcquisitionFrames);
     await pumpEventQueue();
     await firstSubscription.cancel();
 
     final second = <double?>[];
-    final secondSubscription = listenToPitch().listen(second.add);
+    final secondSubscription = listenToPitch()
+        .map((frame) => frame.frequency)
+        .listen(second.add);
     input.emitMany(220, defaultAcquisitionFrames);
     await pumpEventQueue();
     expect(second.last, 220.0);
@@ -96,7 +130,9 @@ void main() {
     final detector = _ScriptedDetector();
     final scripted = ListenToPitch(input, detector, sampleRate: 44100);
     final values = <double?>[];
-    final subscription = scripted().listen(values.add);
+    final subscription = scripted()
+        .map((frame) => frame.frequency)
+        .listen(values.add);
     // Room noise: no pitch found, window RMS 0.01.
     detector.script.add(null);
     input.emitWindow(Float32List.fromList(List.filled(8, 0.01)));
