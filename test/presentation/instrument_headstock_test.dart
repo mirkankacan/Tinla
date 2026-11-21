@@ -18,27 +18,66 @@ final _baglama = defaultTuningFor(Instrument.baglama);
 bool _is(Color actual, Color expected) =>
     actual.toARGB32() == expected.toARGB32();
 
-typedef _Calls = ({List<(RRect, Paint)> rrects, List<(Path, Paint)> paths});
+typedef _Calls = ({
+  List<(RRect, Paint)> rrects,
+  List<(Path, Paint)> paths,
+  List<(Offset, Offset, Paint)> lines,
+  List<Offset> circles,
+});
+
+extension on _Calls {
+  /// Fret lines: 3 px strokes between the neck edges.
+  List<(Offset, Offset, Paint)> get frets => [
+    for (final line in lines)
+      if (line.$3.strokeWidth == 3 && line.$1.dy == line.$2.dy) line,
+  ];
+
+  /// The faint frame of the solid neck: a fill and a stroke, copper tinted.
+  List<(RRect, Paint)> get frames => [
+    for (final (rrect, paint) in rrects)
+      if (rrect.width > 340 && rrect.height > 300) (rrect, paint),
+  ];
+}
+
+Color? _headFill(_Calls calls) {
+  for (final (path, paint) in calls.paths) {
+    if (paint.style == PaintingStyle.fill && path.getBounds().height > 300) {
+      return paint.color;
+    }
+  }
+  return null;
+}
+
+Path _headFillPath(_Calls calls) => calls.paths
+    .firstWhere(
+      (entry) =>
+          entry.$2.style == PaintingStyle.fill &&
+          entry.$1.getBounds().height > 300,
+    )
+    .$1;
 
 Widget _app({
+  Size size = _canvasSize,
   required Tuning tuning,
   int? detected,
   int? locked,
   Set<int> done = const {},
   bool inTune = false,
+  SazSize? sazSize,
   ValueChanged<int>? onTap,
 }) => MaterialApp(
   theme: buildTunerTheme(),
   home: Scaffold(
     body: Center(
       child: SizedBox.fromSize(
-        size: _canvasSize,
+        size: size,
         child: InstrumentHeadstock(
           tuning: tuning,
           detectedIndex: detected,
           lockedIndex: locked,
           doneIndices: done,
           detectedInTune: inTune,
+          sazSize: sazSize,
           onTapString: onTap ?? (_) {},
         ),
       ),
@@ -53,18 +92,22 @@ Future<void> _pump(
   int? locked,
   Set<int> done = const {},
   bool inTune = false,
+  SazSize? sazSize,
+  Size size = _canvasSize,
   ValueChanged<int>? onTap,
 }) async {
-  tester.view.physicalSize = _canvasSize;
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     _app(
+      size: size,
       tuning: tuning,
       detected: detected,
       locked: locked,
       done: done,
       inTune: inTune,
+      sazSize: sazSize,
       onTap: onTap,
     ),
   );
@@ -79,15 +122,25 @@ _Calls _calls(WidgetTester tester) {
   paint.painter!.paint(canvas, tester.getSize(finder));
   final rrects = <(RRect, Paint)>[];
   final paths = <(Path, Paint)>[];
+  final lines = <(Offset, Offset, Paint)>[];
+  final circles = <Offset>[];
   for (final call in canvas.invocations) {
     final arguments = call.invocation.positionalArguments;
     if (call.invocation.memberName == #drawRRect) {
       rrects.add((arguments[0] as RRect, arguments[1] as Paint));
     } else if (call.invocation.memberName == #drawPath) {
       paths.add((arguments[0] as Path, arguments[1] as Paint));
+    } else if (call.invocation.memberName == #drawLine) {
+      lines.add((
+        arguments[0] as Offset,
+        arguments[1] as Offset,
+        arguments[2] as Paint,
+      ));
+    } else if (call.invocation.memberName == #drawCircle) {
+      circles.add(arguments[0] as Offset);
     }
   }
-  return (rrects: rrects, paths: paths);
+  return (rrects: rrects, paths: paths, lines: lines, circles: circles);
 }
 
 List<RRect> _fills(_Calls calls, Color color) => [
@@ -331,6 +384,215 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(painterOf(tester).shouldRepaint(locked), isTrue);
+    });
+  });
+
+  group('baglama sap styles', () {
+    const short = Size(350, 390);
+
+    List<Offset> inlays(_Calls calls) => calls.circles;
+
+    testWidgets('fret count is 9 for uzun sap and 6 for kısa sap', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+      );
+      expect(_calls(tester).frets, hasLength(9));
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      expect(_calls(tester).frets, hasLength(6));
+    });
+
+    testWidgets('kısa sap has 2 inlay dots, uzun sap none', (tester) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+      );
+      expect(inlays(_calls(tester)), isEmpty);
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      final dots = inlays(_calls(tester));
+      expect(dots, hasLength(2));
+      expect(dots.map((dot) => dot.dx).toSet(), {175.0});
+    });
+
+    testWidgets('kısa sap is a solid copperDeep neck, uzun sap a raised one', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+      );
+      expect(_headFill(_calls(tester)), isNotNull);
+      expect(_is(_headFill(_calls(tester))!, _colors.surfaceRaised), isTrue);
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      expect(_is(_headFill(_calls(tester))!, _colors.copperDeep), isTrue);
+    });
+
+    testWidgets('kısa sap neck is wider with sloped shoulders', (tester) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+      );
+      final narrow = _headFillPath(_calls(tester)).getBounds();
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      final wide = _headFillPath(_calls(tester)).getBounds();
+      expect(wide.width, greaterThan(narrow.width));
+    });
+
+    testWidgets('kısa sap strings are light gold, frets are enamel dark', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      final calls = _calls(tester);
+      expect(
+        calls.lines.where((line) => _is(line.$3.color, _colors.copperGlow)),
+        hasLength(6),
+      );
+      expect(
+        calls.frets.every(
+          (fret) => _is(fret.$3.color, buildTunerTheme().colorScheme.surface),
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('only kısa sap draws the faint copper frame', (tester) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+      );
+      expect(_calls(tester).frames, isEmpty);
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+      );
+      expect(_calls(tester).frames, hasLength(2));
+    });
+
+    testWidgets('both necks keep the 7 pegs and 3 bands of 48 dp', (
+      tester,
+    ) async {
+      for (final size in SazSize.values) {
+        await _pump(tester, tuning: _baglama, size: short, sazSize: size);
+        for (var course = 0; course < 3; course++) {
+          expect(
+            tester.getSize(find.byKey(Key('band-$course'))).height,
+            greaterThanOrEqualTo(48),
+          );
+        }
+      }
+      expect(
+        HeadstockGeometry.baglamaKisa.pegs,
+        HeadstockGeometry.baglama.pegs,
+      );
+      expect(
+        HeadstockGeometry.baglamaKisa.bands,
+        HeadstockGeometry.baglama.bands,
+      );
+    });
+
+    testWidgets('a done course on kısa sap gets a flat 9 px underlay, uzun '
+        'sap none', (tester) async {
+      List<Path> underlays(_Calls calls) => [
+        for (final (path, paint) in calls.paths)
+          if (paint.style == PaintingStyle.stroke &&
+              paint.strokeWidth == 9 &&
+              _is(paint.color, _colors.copperGlow))
+            path,
+      ];
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+        done: {1},
+      );
+      final kisa = underlays(_calls(tester));
+      expect(kisa, hasLength(1));
+      expect(kisa.single.getBounds().bottom, closeTo(390, 5));
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.uzunSap,
+        done: {1},
+      );
+      expect(underlays(_calls(tester)), isEmpty);
+    });
+
+    testWidgets('a done baglama plate carries a check mark, not a letter', (
+      tester,
+    ) async {
+      List<Path> checks(_Calls calls) => [
+        for (final (path, paint) in calls.paths)
+          if (paint.style == PaintingStyle.stroke &&
+              paint.strokeWidth == 3 &&
+              _is(paint.color, _colors.doneLetter))
+            path,
+      ];
+      await _pump(tester, tuning: _baglama, size: short, done: {1});
+      expect(checks(_calls(tester)), hasLength(2));
+      await _pump(tester, tuning: _baglama, size: short);
+      expect(checks(_calls(tester)), isEmpty);
+    });
+
+    testWidgets('lit and done states still draw on the solid neck', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        tuning: _baglama,
+        size: short,
+        sazSize: SazSize.kisaSap,
+        detected: 1,
+        done: {0},
+      );
+      final calls = _calls(tester);
+      expect(_fills(calls, _colors.copperLight), hasLength(2));
+      expect(_fills(calls, _colors.enamelWhite), hasLength(2));
+      final green = _stringLines(calls, _colors.inTune);
+      expect(green, hasLength(1));
+      expect(green.single.getBounds().top, closeTo(36, 0.5));
+      expect(green.single.getBounds().bottom, closeTo(390, 0.5));
+      expect(_stringLines(calls, _colors.copperLight), hasLength(1));
     });
   });
 

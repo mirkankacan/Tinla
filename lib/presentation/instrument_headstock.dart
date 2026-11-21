@@ -32,6 +32,7 @@ class InstrumentHeadstock extends StatelessWidget {
     required this.onTapString,
     this.doneIndices = const {},
     this.detectedInTune = false,
+    this.sazSize,
     super.key,
   });
 
@@ -53,11 +54,15 @@ class InstrumentHeadstock extends StatelessWidget {
   /// Whether the detected course is currently within the in-tune band.
   final bool detectedInTune;
 
+  /// The saz size of a baglama (picks the neck and the sign plate); null for
+  /// guitar, where it is ignored.
+  final SazSize? sazSize;
+
   @override
   Widget build(BuildContext context) {
     final colors = TunerColors.of(context);
     final ink = Theme.of(context).colorScheme.surface;
-    final geometry = HeadstockGeometry.of(tuning.instrument);
+    final geometry = HeadstockGeometry.of(tuning.instrument, sazSize: sazSize);
     final levels = _Levels([
       for (var course = 0; course < geometry.courseCount; course++)
         _CourseLevel(
@@ -97,6 +102,16 @@ class InstrumentHeadstock extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (tuning.instrument == Instrument.baglama && sazSize != null)
+                  Positioned.fromRect(
+                    rect: view.designRect(geometry.plateAt(view.designHeight)),
+                    child: _SapPlate(
+                      key: const Key('sap-plate'),
+                      size: sazSize!,
+                      scale: view.scale,
+                      solid: geometry.solid,
+                    ),
+                  ),
                 for (final target in _targets(geometry, view))
                   Positioned.fromRect(
                     rect: target.rect,
@@ -190,6 +205,14 @@ class _View {
   /// Design-space height of the box, so the neck reaches the bottom edge.
   double get designHeight => size.height / scale;
 
+  /// [design] in widget coordinates, not grown.
+  Rect designRect(Rect design) => Rect.fromLTWH(
+    dx + design.left * scale,
+    design.top * scale,
+    design.width * scale,
+    design.height * scale,
+  );
+
   /// [design] in widget coordinates, grown to the minimum touch size.
   Rect targetRect(Rect design) {
     final rect = Rect.fromLTWH(
@@ -202,6 +225,50 @@ class _View {
       center: rect.center,
       width: math.max(rect.width, _minTouchTarget),
       height: math.max(rect.height, _minTouchTarget),
+    );
+  }
+}
+
+/// The sign plate: filled for the solid kısa sap neck, outlined for uzun sap.
+/// The text carries the meaning, the fill pattern reinforces it.
+class _SapPlate extends StatelessWidget {
+  const _SapPlate({
+    required this.size,
+    required this.scale,
+    required this.solid,
+    super.key,
+  });
+
+  final SazSize size;
+  final double scale;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = TunerColors.of(context);
+    final ink = Theme.of(context).colorScheme.surface;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: solid ? colors.copperLight : null,
+        border: solid
+            ? null
+            : Border.all(color: colors.border, width: 2 * scale),
+        borderRadius: BorderRadius.circular(3 * scale),
+      ),
+      child: Center(
+        child: Text(
+          turkishUpper(size.label),
+          maxLines: 1,
+          style: tunerText(
+            size: 12 * scale,
+            weight: 700,
+            width: 112,
+            spacingEm: 0.14,
+            height: 1,
+            color: solid ? ink : colors.muted,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -254,6 +321,12 @@ class _Levels {
 class _LevelsTween extends Tween<_Levels> {
   _LevelsTween({required super.begin, required super.end});
 
+  /// Switching instrument changes the course count: show the new levels at
+  /// once instead of painting the old list on the new geometry.
+  @override
+  _Levels transform(double t) =>
+      begin!.courses.length == end!.courses.length ? super.transform(t) : end!;
+
   @override
   _Levels lerp(double t) {
     final from = begin!.courses;
@@ -295,6 +368,7 @@ class _HeadstockPainter extends CustomPainter {
     if (_isGuitar) {
       _paintGuitarHead(canvas, bottom);
     } else {
+      if (geometry.solid) _paintFrame(canvas, bottom);
       _paintBands(canvas);
       _paintBaglamaHead(canvas, bottom);
     }
@@ -333,7 +407,7 @@ class _HeadstockPainter extends CustomPainter {
 
   void _paintNutAndFrets(Canvas canvas, double bottom) {
     canvas.drawRect(geometry.nut, Paint()..color = colors.copperLight);
-    final fret = _stroke(colors.stringLine, 3);
+    final fret = _stroke(geometry.solid ? ink : colors.stringLine, 3);
     for (var y = geometry.firstFretY; y <= bottom; y += geometry.fretStep) {
       canvas.drawLine(
         Offset(geometry.fretLeftX, y),
@@ -341,6 +415,17 @@ class _HeadstockPainter extends CustomPainter {
         fret,
       );
     }
+  }
+
+  /// Faint copper-tinted frame around the area of the solid neck.
+  void _paintFrame(Canvas canvas, double bottom) {
+    final frame = RRect.fromRectAndRadius(
+      Rect.fromLTRB(1, 1, headstockDesignWidth - 1, bottom - 1),
+      const Radius.circular(4),
+    );
+    canvas
+      ..drawRRect(frame, Paint()..color = colors.copper.withValues(alpha: 0.1))
+      ..drawRRect(frame, _stroke(colors.copper.withValues(alpha: 0.55), 2));
   }
 
   void _paintBands(Canvas canvas) {
@@ -368,16 +453,30 @@ class _HeadstockPainter extends CustomPainter {
   void _paintBaglamaHead(Canvas canvas, double bottom) {
     final head = geometry.headOutline(bottom);
     canvas
-      ..drawPath(head, Paint()..color = colors.surfaceRaised)
+      ..drawPath(
+        head,
+        Paint()
+          ..color = geometry.solid ? colors.copperDeep : colors.surfaceRaised,
+      )
       ..drawPath(
         head,
         _stroke(colors.copper, 4)..strokeJoin = StrokeJoin.miter,
       );
     _paintNutAndFrets(canvas, bottom);
+    for (final dot in geometry.inlays) {
+      canvas.drawCircle(
+        dot,
+        geometry.inlayRadius,
+        Paint()..color = colors.copperLight,
+      );
+    }
   }
 
   void _paintStrings(Canvas canvas, double bottom) {
-    final line = _stroke(colors.stringLine, 2);
+    final line = _stroke(
+      geometry.solid ? colors.copperGlow : colors.stringLine,
+      2,
+    );
     for (var course = 0; course < geometry.courseCount; course++) {
       final x = geometry.stringX[course];
       final post = geometry.posts[course];
@@ -406,6 +505,18 @@ class _HeadstockPainter extends CustomPainter {
           _stroke(
             colors.copperLight.withValues(alpha: copperAlpha),
             3.5,
+            cap: StrokeCap.round,
+          ),
+        );
+      }
+      if (level.ok > 0 && geometry.solid) {
+        // Flat, wider solid stroke under the green line so it keeps its
+        // contrast on the copperDeep neck (no blur, no glow).
+        canvas.drawPath(
+          line,
+          _stroke(
+            colors.copperGlow.withValues(alpha: level.ok),
+            geometry.underlayWidth,
             cap: StrokeCap.round,
           ),
         );
@@ -506,6 +617,19 @@ class _HeadstockPainter extends CustomPainter {
       canvas.drawRect(
         peg.plate.deflate(_isGuitar ? 5 : 3.5),
         _stroke(inner, 1.5),
+      );
+    }
+    if (!_isGuitar && level.done > 0) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(peg.plate.left + 14, peg.plate.top + 9)
+          ..lineTo(peg.plate.left + 18, peg.plate.top + 13)
+          ..lineTo(peg.plate.left + 27, peg.plate.top + 4),
+        _stroke(
+          colors.doneLetter.withValues(alpha: level.done),
+          3,
+          cap: StrokeCap.round,
+        ),
       );
     }
     if (_isGuitar) {

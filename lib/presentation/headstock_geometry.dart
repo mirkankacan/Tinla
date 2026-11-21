@@ -36,6 +36,8 @@ class HeadstockGeometry {
     required this.fretStep,
     required this.fretLeftX,
     required this.fretRightX,
+    this.inlays = const [],
+    this.solid = false,
   });
 
   /// The instrument this layout draws.
@@ -80,6 +82,27 @@ class HeadstockGeometry {
   /// Right end of a fret line.
   final double fretRightX;
 
+  /// Inlay dots on the neck, centres in design units (kısa sap only).
+  final List<Offset> inlays;
+
+  /// Width of the flat underlay stroke below a green line on the solid neck.
+  double get underlayWidth => 9;
+
+  /// Radius of an inlay dot.
+  double get inlayRadius => 4.5;
+
+  /// True for the solid, copper-filled neck (kısa sap); false for the outline.
+  final bool solid;
+
+  /// The sign plate at the lower right: left, width and height; its top is
+  /// [plateBottomGap] + height above the bottom edge.
+  Rect plateAt(double bottom) => Rect.fromLTWH(
+    plateLeft,
+    bottom - plateBottomGap - plateHeight,
+    plateWidth,
+    plateHeight,
+  );
+
   /// Courses in the layout.
   int get courseCount => stringX.length;
 
@@ -95,11 +118,19 @@ class HeadstockGeometry {
   /// Distance between the plate edge and its ring.
   double get ringInflate => instrument == Instrument.guitar ? 8 : 6;
 
-  /// Layout for [instrument].
-  static HeadstockGeometry of(Instrument instrument) => switch (instrument) {
-    Instrument.guitar => guitar,
-    Instrument.baglama => baglama,
-  };
+  /// Layout for [instrument]; [sazSize] picks the baglama neck (default uzun).
+  static HeadstockGeometry of(Instrument instrument, {SazSize? sazSize}) =>
+      switch (instrument) {
+        Instrument.guitar => guitar,
+        Instrument.baglama =>
+          sazSize == SazSize.kisaSap ? baglamaKisa : baglama,
+      };
+
+  /// Sign plate geometry (design units).
+  static const plateLeft = 224.0;
+  static const plateWidth = 116.0;
+  static const plateHeight = 30.0;
+  static const plateBottomGap = 10.0;
 
   /// The classic six-string headstock.
   static final guitar = HeadstockGeometry._(
@@ -134,22 +165,14 @@ class HeadstockGeometry {
     fretRightX: 205,
   );
 
-  /// The narrow baglama head with three string courses.
+  /// The solid kısa sap baglama neck.
+  static HeadstockGeometry get baglamaKisa => _baglamaKisa;
+
+  /// The narrow baglama head with three string courses (uzun sap).
   static final baglama = HeadstockGeometry._(
     instrument: Instrument.baglama,
-    pegs: List.unmodifiable([
-      _baglamaPeg(0, 24, onLeft: true),
-      _baglamaPeg(0, 46, onLeft: false),
-      _baglamaPeg(1, 84, onLeft: true),
-      _baglamaPeg(1, 106, onLeft: false),
-      _baglamaPeg(2, 142, onLeft: true),
-      _baglamaPeg(2, 156, onLeft: false),
-      _baglamaPeg(2, 172, onLeft: true),
-    ]),
-    bands: List.unmodifiable([
-      for (var course = 0; course < 3; course++)
-        Rect.fromLTWH(8, 8 + 60.0 * course, 334, 56),
-    ]),
+    pegs: _baglamaPegs,
+    bands: _baglamaBands,
     stringX: const [167, 175, 183],
     posts: const [Offset(167, 36), Offset(175, 96), Offset(183, 156)],
     nutTopY: 204,
@@ -209,3 +232,51 @@ Path _baglamaOutline(double bottom) => Path()
   ..lineTo(195, 192)
   ..lineTo(192, 212)
   ..lineTo(192, bottom);
+
+/// The kısa sap neck: wider, six big frets, sloped shoulders, two inlay dots,
+/// drawn solid. Pegs and touch bands are the same as for the uzun sap neck.
+final _baglamaKisa = HeadstockGeometry._(
+  instrument: Instrument.baglama,
+  pegs: _baglamaPegs,
+  bands: _baglamaBands,
+  stringX: const [163, 175, 187],
+  posts: const [Offset(163, 36), Offset(175, 96), Offset(187, 156)],
+  nutTopY: 204,
+  neckTopY: 212,
+  headOutline: _baglamaKisaOutline,
+  slots: const [],
+  nut: const Rect.fromLTWH(148, 204, 54, 8),
+  firstFretY: 236,
+  fretStep: 27,
+  fretLeftX: 149,
+  fretRightX: 201,
+  inlays: const [Offset(175, 276.5), Offset(175, 330.5)],
+  solid: true,
+);
+
+final _baglamaPegs = List<HeadstockPeg>.unmodifiable([
+  _baglamaPeg(0, 24, onLeft: true),
+  _baglamaPeg(0, 46, onLeft: false),
+  _baglamaPeg(1, 84, onLeft: true),
+  _baglamaPeg(1, 106, onLeft: false),
+  _baglamaPeg(2, 142, onLeft: true),
+  _baglamaPeg(2, 156, onLeft: false),
+  _baglamaPeg(2, 172, onLeft: true),
+]);
+
+final _baglamaBands = List<Rect>.unmodifiable([
+  for (var course = 0; course < 3; course++)
+    Rect.fromLTWH(8, 8 + 60.0 * course, 334, 56),
+]);
+
+Path _baglamaKisaOutline(double bottom) => Path()
+  ..moveTo(148, bottom)
+  ..lineTo(148, 204)
+  ..lineTo(155, 180)
+  ..lineTo(155, 28)
+  ..quadraticBezierTo(155, 10, 173, 10)
+  ..lineTo(177, 10)
+  ..quadraticBezierTo(195, 10, 195, 28)
+  ..lineTo(195, 180)
+  ..lineTo(202, 204)
+  ..lineTo(202, bottom);

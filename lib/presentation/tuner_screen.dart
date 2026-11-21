@@ -26,6 +26,9 @@ const _sidePadding = 20.0;
 const _topBarHeight = 48.0;
 const _chipsGap = 10.0;
 const _chipsHeight = 57.0;
+
+/// Taller row for baglama: the Sap chip holds a 48 dp toggle under its label.
+const _chipsHeightBaglama = 64.0;
 const _stageHeight = 209.0;
 const _gaugeGap = 8.0;
 const _minHeadHeight = 300.0;
@@ -183,10 +186,10 @@ class _TunerBody extends StatelessWidget {
     final isBaglama = view.tuning.instrument == Instrument.baglama;
     return LayoutBuilder(
       builder: (context, constraints) {
-        const fixed =
+        final fixed =
             _topBarHeight +
             _chipsGap +
-            _chipsHeight +
+            (isBaglama ? _chipsHeightBaglama : _chipsHeight) +
             _stageHeight +
             _gaugeGap +
             needleGaugeHeight;
@@ -205,7 +208,7 @@ class _TunerBody extends StatelessWidget {
               ),
               const SizedBox(height: _chipsGap),
               SizedBox(
-                height: _chipsHeight,
+                height: isBaglama ? _chipsHeightBaglama : _chipsHeight,
                 child: Row(
                   spacing: _chipsGap,
                   children: [
@@ -224,11 +227,10 @@ class _TunerBody extends StatelessWidget {
                     ),
                     if (isBaglama)
                       Expanded(
-                        child: _Chip(
-                          key: const Key('sap-chip'),
-                          caption: 'Sap',
-                          value: view.saz.size.label,
-                          onTap: () => SapSheet.show(context),
+                        child: _SapChip(
+                          saz: view.saz,
+                          onSelect: notifier.selectSazSize,
+                          onOpenSheet: () => SapSheet.show(context),
                         ),
                       ),
                   ],
@@ -257,6 +259,7 @@ class _TunerBody extends StatelessWidget {
                     lockedIndex: view.manualIndex,
                     doneIndices: view.doneIndices,
                     detectedInTune: match?.isInTune ?? false,
+                    sazSize: isBaglama ? view.saz.size : null,
                     onTapString: (course) => course == view.manualIndex
                         ? notifier.clearString()
                         : notifier.selectString(course),
@@ -323,6 +326,163 @@ class _TopBar extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Sap chip: a one-tap Uzun | Kısa switch under a small label. Tapping
+/// anywhere else on the chip opens the sheet with the semitone stepper.
+class _SapChip extends StatelessWidget {
+  const _SapChip({
+    required this.saz,
+    required this.onSelect,
+    required this.onOpenSheet,
+  });
+
+  final SazSettings saz;
+  final ValueChanged<SazSize> onSelect;
+  final VoidCallback onOpenSheet;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = TunerColors.of(context);
+    final offset = saz.totalOffset;
+    final suffix = offset == 0
+        ? ''
+        : offset > 0
+        ? ' · +$offset'
+        : ' · −${-offset}';
+    return GestureDetector(
+      key: const Key('sap-chip'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpenSheet,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surfaceRaised,
+          border: Border.all(color: colors.border, width: 2),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 10,
+              top: 4,
+              child: Semantics(
+                button: true,
+                label: 'Sap ayarı',
+                excludeSemantics: true,
+                child: CustomPaint(
+                  key: const Key('sap-underline'),
+                  painter: _DashedUnderline(colors.copperDeep),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 5,
+                      children: [
+                        Text(
+                          key: const Key('sap-label'),
+                          turkishUpper('Sap$suffix'),
+                          style: tunerText(
+                            size: 11,
+                            weight: 600,
+                            width: 110,
+                            spacingEm: 0.16,
+                            height: 1,
+                            color: colors.muted,
+                          ),
+                        ),
+                        CustomPaint(
+                          key: const Key('sap-chevron'),
+                          size: const Size.square(10),
+                          painter: _Chevron(colors.copperLight),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 0,
+              height: 48,
+              child: SegmentedToggle<SazSize>(
+                subtle: true,
+                options: const [
+                  (
+                    value: SazSize.uzunSap,
+                    label: 'Uzun',
+                    key: Key('sap-toggle-uzunSap'),
+                  ),
+                  (
+                    value: SazSize.kisaSap,
+                    label: 'Kısa',
+                    key: Key('sap-toggle-kisaSap'),
+                  ),
+                ],
+                selected: saz.size,
+                onSelect: (next) {
+                  if (next != saz.size) onSelect(next);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 1 px dashed line under its child: marks the Sap label as openable.
+class _DashedUnderline extends CustomPainter {
+  const _DashedUnderline(this.color);
+
+  final Color color;
+
+  static const _dash = 3.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final y = size.height - 0.5;
+    for (var x = 0.0; x < size.width; x += _dash * 2) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + _dash, size.width), y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedUnderline oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Small down chevron (10 x 10 design box, 2 px stroke).
+class _Chevron extends CustomPainter {
+  const _Chevron(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(1.5, 3.5)
+        ..lineTo(5, 7)
+        ..lineTo(8.5, 3.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Chevron oldDelegate) => oldDelegate.color != color;
 }
 
 class _Chip extends StatelessWidget {

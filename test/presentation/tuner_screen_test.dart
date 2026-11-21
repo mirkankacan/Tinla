@@ -418,25 +418,80 @@ void main() {
     testWidgets('absent for guitar', (tester) async {
       await _pump(tester, _listening(_guitar));
       expect(find.byKey(const Key('sap-chip')), findsNothing);
+      expect(find.byKey(const Key('sap-toggle-uzunSap')), findsNothing);
+      expect(find.byKey(const Key('sap-plate')), findsNothing);
     });
 
-    testWidgets('size toggle and semitone stepper drive the notifier', (
+    testWidgets('the toggle shows both sizes', (tester) async {
+      await _pump(tester, _listening(_baglama));
+      expect(find.text(turkishUpper('Uzun')), findsOneWidget);
+      expect(find.text(turkishUpper('Kısa')), findsOneWidget);
+    });
+
+    testWidgets('one tap on the inactive size switches it', (tester) async {
+      final fake = await _pump(tester, _listening(_baglama));
+      await tester.tap(find.byKey(const Key('sap-toggle-kisaSap')));
+      expect(fake.notifier.calls.last, 'selectSazSize(kisaSap)');
+    });
+
+    testWidgets('the other direction, and the active size is a no-op', (
+      tester,
+    ) async {
+      final fake = await _pump(
+        tester,
+        _listening(_baglama, saz: const SazSettings(size: SazSize.kisaSap)),
+      );
+      await tester.tap(find.byKey(const Key('sap-toggle-kisaSap')));
+      expect(fake.notifier.calls, ['start']);
+      await tester.tap(find.byKey(const Key('sap-toggle-uzunSap')));
+      expect(fake.notifier.calls.last, 'selectSazSize(uzunSap)');
+    });
+
+    testWidgets('toggle segments are touch targets of at least 48 dp', (
+      tester,
+    ) async {
+      await _pump(tester, _listening(_baglama));
+      _expectTouchTarget(tester, find.byKey(const Key('sap-toggle-uzunSap')));
+      _expectTouchTarget(tester, find.byKey(const Key('sap-toggle-kisaSap')));
+    });
+
+    testWidgets('the label opens the sheet with the semitone stepper', (
       tester,
     ) async {
       final fake = await _pump(tester, _listening(_baglama));
-      expect(find.byKey(const Key('sap-chip')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('sap-chip')));
+      await tester.tap(find.byKey(const Key('sap-label')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(turkishUpper('Kısa Sap')).last);
-      expect(fake.notifier.calls.last, 'selectSazSize(kisaSap)');
-      await tester.tap(find.text(turkishUpper('Uzun Sap')).last);
-      expect(fake.notifier.calls.last, 'selectSazSize(uzunSap)');
       await tester.tap(find.byKey(const Key('sap-plus')));
       expect(fake.notifier.calls.last, 'shiftSaz(1)');
       await tester.tap(find.byKey(const Key('sap-minus')));
       expect(fake.notifier.calls.last, 'shiftSaz(-1)');
+      await tester.tap(find.byKey(const Key('sap-size-kisaSap')));
+      expect(fake.notifier.calls.last, 'selectSazSize(kisaSap)');
       _expectTouchTarget(tester, find.byKey(const Key('sap-plus')));
       _expectTouchTarget(tester, find.byKey(const Key('sap-minus')));
+    });
+
+    testWidgets('the label carries a chevron and a dashed underline', (
+      tester,
+    ) async {
+      await _pump(tester, _listening(_baglama));
+      expect(find.byKey(const Key('sap-chevron')), findsOneWidget);
+      expect(find.byKey(const Key('sap-underline')), findsOneWidget);
+    });
+
+    testWidgets('the label shows the offset only when there is one', (
+      tester,
+    ) async {
+      final fake = await _pump(tester, _listening(_baglama));
+      expect(find.text(turkishUpper('Sap')), findsOneWidget);
+      fake.notifier.emit(
+        _listening(
+          _baglama.transposedBy(5),
+          saz: const SazSettings(size: SazSize.kisaSap),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('SAP · +5'), findsOneWidget);
     });
 
     testWidgets('shows the notated name big and the sounding note small', (
@@ -460,18 +515,41 @@ void main() {
       expect(_text(tester, 'note-hz').data, 'G · 196,0 Hz');
     });
 
-    testWidgets('the chip shows the current size', (tester) async {
-      await _pump(
-        tester,
-        _listening(_baglama, saz: const SazSettings(size: SazSize.kisaSap)),
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('sap-chip')),
-          matching: find.text('Kısa Sap'),
+    testWidgets('the headstock gets the sap size (swap-proof)', (tester) async {
+      InstrumentHeadstock head() =>
+          tester.widget<InstrumentHeadstock>(find.byType(InstrumentHeadstock));
+      final fake = await _pump(tester, _listening(_baglama));
+      expect(head().sazSize, SazSize.uzunSap);
+      fake.notifier.emit(
+        _listening(
+          _baglama.transposedBy(5),
+          saz: const SazSettings(size: SazSize.kisaSap),
         ),
-        findsOneWidget,
       );
+      await tester.pump();
+      expect(head().sazSize, SazSize.kisaSap);
+      fake.notifier.emit(_listening(_guitar));
+      await tester.pump();
+      expect(head().sazSize, isNull);
+    });
+
+    testWidgets('the plate text matches the size', (tester) async {
+      Text plate() => tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('sap-plate')),
+          matching: find.byType(Text),
+        ),
+      );
+      final fake = await _pump(tester, _listening(_baglama));
+      expect(plate().data, 'UZUN SAP');
+      fake.notifier.emit(
+        _listening(
+          _baglama.transposedBy(5),
+          saz: const SazSettings(size: SazSize.kisaSap),
+        ),
+      );
+      await tester.pump();
+      expect(plate().data, 'KISA SAP');
     });
   });
 
