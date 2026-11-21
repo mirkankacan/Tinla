@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math';
 
 import '../entities/pitch_reading.dart';
 import 'noise_floor_tracker.dart';
@@ -23,10 +24,35 @@ const minFrequency = 55.0;
 /// Highest accepted frequency in Hz.
 const maxFrequency = 1000.0;
 
+/// A reading this close (in cents) to an exact multiple or fraction of the
+/// ringing pitch is taken as an octave-type error of the detector.
+const octaveToleranceCents = 40.0;
+
+/// An accepted frame whose level is at least this multiple of the previous
+/// accepted frame's level is a new pluck, not the old note ringing on.
+const newNoteLevelRatio = 2.0;
+
+/// Octave correction needs at least this many accepted readings of history, so
+/// a wrong first reading (attack frames) can not anchor the octave alone.
+const octaveMinHistory = 3;
+
+/// Ratios a detector error produces on a ringing string: 2nd and 3rd harmonic
+/// up (seen on E2 attacks) and the matching subharmonics down (seen on G and A
+/// tails), in phone recordings of a guitar.
+const _octaveErrorFactors = <double>[2.0, 0.5, 3.0, 1 / 3];
+
 /// Gates raw readings and smooths them with a running median.
 ///
 /// Frame-based and deterministic: no clocks. Call [add] once per analysis
 /// frame.
+///
+/// A ringing string does not jump by an octave, so while the history holds a
+/// ringing pitch a reading at 2x, 3x, 1/2 or 1/3 of its median (within
+/// [octaveToleranceCents]) is divided by that exact factor before it enters
+/// the median. A reading at any other ratio is a genuine new note. The first
+/// [octaveMinHistory] readings of a note are never remapped: a dropout or a
+/// level jump of [newNoteLevelRatio] (a new pluck) clears the history, so the
+/// octave is established afresh.
 ///
 /// The level gate is relative to a [NoiseFloorTracker]. The floor learns only
 /// from frames that were rejected (silence, room noise, unclear sound), never
@@ -52,6 +78,7 @@ class PitchSmoother {
   final NoiseFloorTracker _noiseFloor = NoiseFloorTracker();
   final Queue<double> _accepted = Queue<double>();
   var _rejectedInARow = 0;
+  double? _lastLevel;
 
   /// Feeds one frame. Returns the median of the last [windowSize] accepted
   /// frequencies, or null when there is no usable pitch.
@@ -66,8 +93,13 @@ class PitchSmoother {
     final frameLevel = level ?? reading?.level;
     if (_isAccepted(reading, frameLevel)) {
       _rejectedInARow = 0;
-      _accepted.addLast(reading!.frequency);
-      if (_accepted.length > windowSize) {
+      final last = _lastLevel;
+      if (last != null && frameLevel! >= last * newNoteLevelRatio) {
+        _clearHistory();
+      }
+      _lastLevel = frameLevel;
+      _addIntoRingingOctave(reading!.frequency);
+      while (_accepted.length > windowSize) {
         _accepted.removeFirst();
       }
       return _median();
@@ -77,7 +109,7 @@ class PitchSmoother {
       _rejectedInARow++;
     }
     if (_rejectedInARow >= dropoutFrames) {
-      _accepted.clear();
+      _clearHistory();
       return null;
     }
     return _accepted.isEmpty ? null : _median();
@@ -86,8 +118,13 @@ class PitchSmoother {
   /// Clears history, the rejected-frame counter and the noise floor.
   void reset() {
     _noiseFloor.reset();
-    _accepted.clear();
+    _clearHistory();
     _rejectedInARow = 0;
+  }
+
+  void _clearHistory() {
+    _accepted.clear();
+    _lastLevel = null;
   }
 
   bool _isAccepted(PitchReading? reading, double? level) {
@@ -101,6 +138,23 @@ class PitchSmoother {
         level.isFinite &&
         level >= absoluteMinLevel &&
         level >= (_noiseFloor.floor ?? 0) * noiseFloorFactor;
+  }
+
+  void _addIntoRingingOctave(double frequency) {
+    _accepted.addLast(frequency * (_errorFactor(frequency) ?? 1));
+  }
+
+  /// The factor by which [frequency] is an octave-type error of the ringing
+  /// pitch (reading = pitch / factor), or null when it is no such error.
+  double? _errorFactor(double frequency) {
+    if (_accepted.length < octaveMinHistory) return null;
+    final ratio = frequency / _median();
+    for (final factor in _octaveErrorFactors) {
+      if ((1200 * log(ratio / factor) / ln2).abs() <= octaveToleranceCents) {
+        return 1 / factor;
+      }
+    }
+    return null;
   }
 
   double _median() {

@@ -155,8 +155,106 @@ void main() {
       for (final frequency in [100.0, 100.0, 100.0]) {
         smoother.add(_reading(frequency));
       }
-      smoother.add(_reading(200));
-      expect(smoother.add(_reading(200)), 200.0);
+      // A fifth away is a new note (an octave would be remapped).
+      smoother.add(_reading(150));
+      expect(smoother.add(_reading(150)), 150.0);
+    });
+  });
+
+  group('octave correction', () {
+    PitchSmoother ringing(double frequency, {int frames = 4}) {
+      final smoother = PitchSmoother();
+      for (var i = 0; i < frames; i++) {
+        smoother.add(_reading(frequency));
+      }
+      return smoother;
+    }
+
+    test('an octave-down reading mid-ring is mapped into the ringing octave',
+        () {
+      final smoother = ringing(196.0);
+      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
+      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
+      expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.5));
+    });
+
+    test('an octave-up reading mid-ring is mapped into the ringing octave', () {
+      final smoother = ringing(110.0);
+      for (var i = 0; i < 4; i++) {
+        expect(smoother.add(_reading(220.5)), closeTo(110.0, 0.5));
+      }
+    });
+
+    test('a third harmonic and a third subharmonic are mapped too', () {
+      final up = ringing(82.41);
+      expect(up.add(_reading(247.6)), closeTo(82.41, 0.3));
+      final down = ringing(196.0);
+      expect(down.add(_reading(65.2)), closeTo(196.0, 0.5));
+    });
+
+    test('the correction is exact: the remapped value is reading / factor', () {
+      final smoother = PitchSmoother(windowSize: 4);
+      for (final frequency in [100.0, 110.0, 120.0]) {
+        smoother.add(_reading(frequency));
+      }
+      // Median 110; 222 Hz is remapped to 111, giving (110 + 111) / 2.
+      expect(smoother.add(_reading(222.0)), closeTo(110.5, 1e-9));
+    });
+
+    test('a pluck (level jump) starts a new history', () {
+      final smoother = ringing(110.0);
+      // 3x the level and 3x the pitch: a new note, not a harmonic error.
+      expect(smoother.add(_reading(330.0, level: 0.3)), 330.0);
+    });
+
+    test('the first readings are never remapped', () {
+      final smoother = ringing(110.0, frames: 1);
+      expect(smoother.add(_reading(220.0)), closeTo(165.0, 1e-9));
+    });
+
+    test('a genuine new note a fifth away is not remapped', () {
+      final smoother = ringing(110.0);
+      for (var i = 0; i < 5; i++) {
+        smoother.add(_reading(165.0));
+      }
+      expect(smoother.add(_reading(165.0)), closeTo(165.0, 1e-9));
+    });
+
+    test('readings just outside the 40 cent band are left alone', () {
+      // 2x plus 50 cents.
+      final smoother = PitchSmoother(windowSize: 4);
+      for (final frequency in [100.0, 110.0, 120.0]) {
+        smoother.add(_reading(frequency));
+      }
+      final outside = 220.0 * 1.0293; // +50 cents
+      // Unchanged: the median of (100, 110, 120, outside) is 115.
+      expect(smoother.add(_reading(outside)), closeTo(115.0, 1e-9));
+    });
+
+    test('after a dropout the octave is established afresh', () {
+      final smoother = ringing(196.0);
+      for (var i = 0; i < 6; i++) {
+        smoother.add(null);
+      }
+      expect(smoother.add(_reading(98.0)), 98.0);
+      expect(smoother.add(_reading(98.0)), 98.0);
+    });
+
+    test('after reset the octave is established afresh', () {
+      final smoother = ringing(196.0)..reset();
+      expect(smoother.add(_reading(98.0)), 98.0);
+    });
+
+    test('is deterministic', () {
+      List<double?> run() {
+        final smoother = PitchSmoother();
+        return [
+          for (final f in [196.0, 196.0, 97.8, 195.4, 392.0, 196.2])
+            smoother.add(_reading(f)),
+        ];
+      }
+
+      expect(run(), run());
     });
   });
 
