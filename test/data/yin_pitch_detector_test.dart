@@ -323,6 +323,9 @@ void main() {
       });
     }
 
+    // Down to a fundamental of 0.35 (about -9 dB under the 2nd harmonic). The
+    // guard margin was tightened on real recordings (a loose margin false-folded
+    // a real 110 Hz tone), so weaker fundamentals are left to PitchSmoother.
     for (final frequency in [82.41, 110.0]) {
       test('a decaying $frequency Hz fundamental never jumps an octave',
           () async {

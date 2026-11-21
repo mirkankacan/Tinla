@@ -174,29 +174,50 @@ void main() {
       return smoother;
     }
 
-    test(
-      'an octave-down reading mid-ring is mapped into the ringing octave',
-      () {
-        final smoother = ringing(196.0);
-        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
-        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.01));
-        expect(smoother.add(_reading(97.8)), closeTo(196.0, 0.5));
-      },
-    );
+    // One case per factor. A frame that is not mapped is out of the 50 cent
+    // continuation band and counts as a reject, so eight such frames drop the
+    // lock (null after six): only the mapping keeps every output non-null.
+    for (final (ringingPitch, offPitch, label) in [
+      (110.0, 220.5, 'octave up (2x)'),
+      (196.0, 97.8, 'octave down (1/2)'),
+      (82.41, 247.6, 'twelfth up (3x)'),
+      (196.0, 65.2, 'twelfth down (1/3)'),
+    ]) {
+      test('$label: a ringing note read off-octave stays in its octave', () {
+        final smoother = ringing(ringingPitch);
+        for (var i = 0; i < 8; i++) {
+          expect(
+            smoother.add(_reading(offPitch)),
+            closeTo(ringingPitch, 0.5),
+            reason: 'frame $i',
+          );
+        }
+      });
+    }
 
-    test('an octave-up reading mid-ring is mapped into the ringing octave', () {
-      final smoother = ringing(110.0);
-      for (var i = 0; i < 4; i++) {
-        expect(smoother.add(_reading(220.5)), closeTo(110.0, 0.5));
+    for (final (ringingPitch, factor) in [(110.0, 2.0), (196.0, 3.0)]) {
+      for (final sign in [1, -1]) {
+        double pitchAt(int cents) =>
+            ringingPitch * factor * math.pow(2, sign * cents / 1200);
+        test(
+          'x$factor at ${sign * 39} cents is mapped, ${sign * 41} is not',
+          () {
+            List<double?> run(double pitch) {
+              final smoother = ringing(ringingPitch);
+              return [
+                for (var i = 0; i < 8; i++) smoother.add(_reading(pitch)),
+              ];
+            }
+
+            final mapped = run(pitchAt(39));
+            expect(mapped, everyElement(isNotNull));
+            expect(mapped.last, closeTo(ringingPitch, 5.0));
+            // Not mapped: rejects, so the lock drops after the dropout.
+            expect(run(pitchAt(41)), contains(isNull));
+          },
+        );
       }
-    });
-
-    test('a third harmonic and a third subharmonic are mapped too', () {
-      final up = ringing(82.41);
-      expect(up.add(_reading(247.6)), closeTo(82.41, 0.3));
-      final down = ringing(196.0);
-      expect(down.add(_reading(65.2)), closeTo(196.0, 0.5));
-    });
+    }
 
     test('the correction is exact: the remapped value is reading / factor', () {
       final smoother = PitchSmoother(acquisitionFrames: 1, windowSize: 4);
@@ -237,6 +258,68 @@ void main() {
       // Not mapped, and beyond the continuation band: a reject, median held.
       expect(smoother.add(_reading(outside)), closeTo(110.0, 1e-9));
     });
+
+    test('history of 2 readings is not enough to map, 3 is', () {
+      for (final (frames, mapped) in [(2, false), (3, true)]) {
+        final smoother = ringing(110.0, frames: frames);
+        final outputs = [
+          for (var i = 0; i < 8; i++) smoother.add(_reading(220.0)),
+        ];
+        expect(outputs.contains(null), !mapped, reason: '$frames');
+      }
+    });
+
+    test('a level rise below newNoteLevelRatio keeps the history', () {
+      final smoother = ringing(110.0);
+      // Known limit: a soft pluck at 3x of the ringing pitch that does not
+      // rise enough is mapped back into the ringing octave.
+      final level = 0.1 * newNoteLevelRatio - 1e-6;
+      expect(smoother.add(_reading(330.0, level: level)), closeTo(110.0, 0.5));
+    });
+
+    test('a level rise of exactly newNoteLevelRatio is a new note', () {
+      final smoother = ringing(110.0);
+      final level = 0.1 * newNoteLevelRatio;
+      expect(smoother.add(_reading(330.0, level: level)), 330.0);
+    });
+
+    test('a level rise above newNoteLevelRatio is a new note', () {
+      final smoother = ringing(110.0);
+      expect(
+        smoother.add(_reading(330.0, level: 0.1 * newNoteLevelRatio + 0.01)),
+        330.0,
+      );
+    });
+
+    test('a mapped value outside the accepted range is not mapped', () {
+      // 109 Hz would map to 54.5 Hz, below minFrequency: a reject instead.
+      List<double?> run(double pitch) {
+        final smoother = ringing(minFrequency);
+        return [for (var i = 0; i < 8; i++) smoother.add(_reading(pitch))];
+      }
+
+      expect(run(109.0), contains(isNull));
+      expect(run(110.0), everyElement(isNotNull));
+    });
+
+    test(
+      'known limit: a wrong anchor holds until a dropout or a new pluck',
+      () {
+        // Anchored an octave too high, the true pitch is mapped up for as long
+        // as it rings. Recovery paths: a dropout, or a level jump.
+        final stuck = ringing(165.0);
+        for (var i = 0; i < 20; i++) {
+          expect(stuck.add(_reading(82.5)), closeTo(165.0, 0.5));
+        }
+        final afterJump = ringing(165.0);
+        expect(afterJump.add(_reading(82.5, level: 0.5)), 82.5);
+        final afterDropout = ringing(165.0);
+        for (var i = 0; i < 6; i++) {
+          afterDropout.add(null);
+        }
+        expect(afterDropout.add(_reading(82.5)), 82.5);
+      },
+    );
 
     test('after a dropout the octave is established afresh', () {
       final smoother = ringing(196.0);

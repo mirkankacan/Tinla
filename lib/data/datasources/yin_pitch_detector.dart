@@ -50,12 +50,13 @@ const double _silenceRms = 1e-6;
 /// is clearly deeper, so a weak fundamental under a strong 2nd or 3rd harmonic
 /// is not read an octave or a twelfth high. Fundamentals weaker than roughly
 /// 12 dB under the harmonic are left to `PitchSmoother`'s octave correction.
-/// High tones therefore stay cheap, while a low tone (tau near 400) costs up
-/// to about the worst case, roughly twice the unguarded cost (desktop JIT,
-/// 110 Hz sine: 1.7 ms before, 3.2 ms after); noise stays bounded by about
-/// `tauMax * W` multiply-adds. The guard is skipped when twice the lag would
-/// exceed tauMax, which only happens for a fundamental below 55 Hz; such a
-/// tone with a dominant 2nd harmonic reads that harmonic (documented limit).
+/// The search never exceeds tauMax, so the cost is bounded by the unguarded
+/// worst case (a low tone, or noise: `tauMax * W` multiply-adds). Measured on
+/// the desktop JIT with the current guard (4096 window, 44.1 kHz): 110 Hz sine
+/// 1.9 ms, white noise 1.9 ms, silence 0.01 ms per detection. The guard is
+/// skipped when its candidate lag would exceed tauMax, which only happens for
+/// a fundamental below 55 Hz; such a tone with a dominant harmonic reads that
+/// harmonic (documented limit).
 /// All working memory is preallocated and reused.
 class YinPitchDetector implements PitchDetector {
   Float64List _signal = Float64List(0);

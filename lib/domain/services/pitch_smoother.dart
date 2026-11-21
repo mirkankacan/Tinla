@@ -29,11 +29,20 @@ const maxFrequency = 1000.0;
 const octaveToleranceCents = 40.0;
 
 /// An accepted frame whose level is at least this multiple of the previous
-/// accepted frame's level is a new pluck, not the old note ringing on.
-const newNoteLevelRatio = 2.0;
+/// accepted frame's level is a new sound, not the old note ringing on: the
+/// history is dropped and a pitch has to be acquired afresh.
+///
+/// A ringing string only decays, so a rise is a new pluck or a voice. A low
+/// ratio also keeps a soft pluck at 2x or 3x of a ringing pitch from being
+/// mapped back into the old octave. On the recordings 1.2 to 1.3 give the
+/// same result (a steady hum with a level ripple of about 1.35 stops locking;
+/// plucks lose 0.02 s on average); 1.4 and above do not.
+const newNoteLevelRatio = 1.25;
 
 /// Octave correction needs at least this many accepted readings of history, so
-/// a wrong first reading (attack frames) can not anchor the octave alone.
+/// a wrong first reading (attack frames) can not anchor the octave alone. The
+/// history holds at most `windowSize` readings: with a smaller window the
+/// correction never runs.
 const octaveMinHistory = 3;
 
 /// Consecutive accepted frames that must agree before a pitch is emitted.
@@ -145,8 +154,9 @@ class PitchSmoother {
     _lastLevel = frameLevel;
     final frequency = reading!.frequency;
     if (_accepted.isEmpty) return _acquire(frequency);
-    final mapped = frequency * (_errorFactor(frequency) ?? 1);
-    if (_cents(mapped, _median()).abs() > continuationToleranceCents) {
+    final median = _median();
+    final mapped = frequency * (_errorFactor(frequency, median) ?? 1);
+    if (_cents(mapped, median).abs() > continuationToleranceCents) {
       // Beyond the continuation band: not the ringing note. It is loud, so it
       // must not teach the noise floor.
       return _miss();
@@ -218,13 +228,17 @@ class PitchSmoother {
         level >= (_noiseFloor.floor ?? 0) * noiseFloorFactor;
   }
 
-  /// The factor by which [frequency] is an octave-type error of the ringing
-  /// pitch (reading = pitch / factor), or null when it is no such error.
-  double? _errorFactor(double frequency) {
+  /// The multiplier that maps [frequency] into the ringing octave, or null
+  /// when it is no octave-type error of the ringing pitch (or the mapped value
+  /// would leave the accepted frequency range).
+  double? _errorFactor(double frequency, double median) {
     if (_accepted.length < octaveMinHistory) return null;
-    final ratio = frequency / _median();
+    final ratio = frequency / median;
     for (final factor in _octaveErrorFactors) {
       if (_cents(ratio, factor).abs() <= octaveToleranceCents) {
+        // The mapped pitch must be a pitch the gate would accept itself.
+        final mapped = frequency / factor;
+        if (mapped < minFrequency || mapped > maxFrequency) return null;
         return 1 / factor;
       }
     }
