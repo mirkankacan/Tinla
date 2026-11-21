@@ -7,6 +7,8 @@ import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/tunings.dart';
 import 'package:tinla/presentation/instrument_headstock.dart';
+import 'package:tinla/presentation/mascot/karamuk.dart';
+import 'package:tinla/presentation/mascot/mascot_painter.dart';
 import 'package:tinla/presentation/needle_gauge.dart';
 import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/theme.dart';
@@ -944,6 +946,124 @@ void main() {
       await _pump(tester, _listening(_baglama));
       _expectTouchTarget(tester, find.byKey(const Key('tuning-chip')));
       _expectTouchTarget(tester, find.byKey(const Key('sap-chip')));
+    });
+  });
+  group('top bar mascot', () {
+    Future<void> pumpAt(WidgetTester tester, double width, double scale) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.view.physicalSize = Size(width, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final notifier = FakeTunerNotifier(_listening(_guitar));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [tunerProvider.overrideWith(() => notifier)],
+          child: MaterialApp(
+            theme: buildTunerTheme(),
+            home: const TunerScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('replaces the logo: Karamuk is there, no image', (
+      tester,
+    ) async {
+      await _pump(tester, _listening(_guitar));
+      expect(find.byType(Karamuk), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+    });
+
+    testWidgets('top-left slot, the row stays 48 dp high', (tester) async {
+      await _pump(tester, _listening(_guitar));
+      final row = find.ancestor(
+        of: find.byType(Karamuk),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.height == 48,
+        ),
+      );
+      expect(tester.getSize(row.first).height, 48);
+      final cat = tester.getRect(find.byType(Karamuk));
+      expect(cat.height, 60);
+      expect(cat.left, lessThan(30));
+      expect(
+        cat.top,
+        greaterThanOrEqualTo(0),
+        reason: 'clear of the status bar',
+      );
+    });
+
+    testWidgets('keeps 4 dp to the chips row and does not touch it', (
+      tester,
+    ) async {
+      await _pump(tester, _listening(_guitar));
+      final cat = tester.getRect(find.byType(Karamuk));
+      final chip = tester.getRect(find.byKey(const Key('tuning-chip')));
+      expect(chip.top - cat.bottom, greaterThanOrEqualTo(4 - 1e-6));
+    });
+
+    for (final width in [320.0, 360.0, 390.0]) {
+      testWidgets('does not overlap the toggle at $width dp, text 1.15', (
+        tester,
+      ) async {
+        await pumpAt(tester, width, 1.15);
+        final cat = tester.getRect(find.byType(Karamuk));
+        final guitar = tester.getRect(
+          find.byKey(const Key('instrument-guitar')),
+        );
+        final baglama = tester.getRect(
+          find.byKey(const Key('instrument-baglama')),
+        );
+        expect(cat.right, lessThanOrEqualTo(guitar.left));
+        expect(cat.overlaps(guitar), isFalse);
+        expect(cat.overlaps(baglama), isFalse);
+        final bar = find.ancestor(
+          of: find.byType(Karamuk),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is SizedBox && widget.height == 48,
+          ),
+        );
+        expect(tester.getSize(bar.first).height, 48);
+      });
+    }
+
+    testWidgets('at text scale 1.3 (clamped to 1.15) it still fits 320 dp', (
+      tester,
+    ) async {
+      await pumpAt(tester, 320, 1.3);
+      final cat = tester.getRect(find.byType(Karamuk));
+      final guitar = tester.getRect(find.byKey(const Key('instrument-guitar')));
+      expect(cat.right, lessThanOrEqualTo(guitar.left));
+    });
+
+    testWidgets('exposes the Karamuk label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _listening(_guitar));
+      expect(find.bySemanticsLabel('Karamuk, kedi'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the screen reacts: a far reading spooks the cat', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _listening(_guitar));
+      for (var i = 0; i < 6; i++) {
+        harness.notifier.emit(
+          detectedState(tuning: _guitar, stringIndex: 0, cents: 45),
+        );
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(
+          of: find.byType(Karamuk),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect((paint.painter! as KaramukPainter).pose.tuftPop, 1);
     });
   });
 }

@@ -10,6 +10,7 @@ import '../domain/entities/tuning.dart';
 import '../domain/services/screen_awake_policy.dart';
 import '../domain/services/string_matcher.dart';
 import 'instrument_headstock.dart';
+import 'mascot/karamuk.dart';
 import 'needle_gauge.dart';
 import 'permission_view.dart';
 import 'providers.dart';
@@ -46,12 +47,9 @@ const _noteLineHeight = 0.96;
 const _shadowPerCent = 0.6;
 const _maxShadow = 12.0;
 const _shadowSettle = Duration(milliseconds: 120);
-const _markImage = 'assets/brand/icon-foreground-1024.png';
 
-// The foreground layer has the adaptive-icon safe margin; this crops it so the
-// mark is about 38 dp wide and its left edge sits on the screen padding.
-const _markSize = 60.0;
-const _markShift = -10.0;
+/// The cat's left air in its art box: it sits a little left of the padding.
+const _catShift = -6.0;
 
 /// The tuner: instrument switch, note and cents, ruler and headstock.
 ///
@@ -301,25 +299,19 @@ class _TopBar extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 50,
-                height: _topBarHeight,
-                child: OverflowBox(
-                  alignment: Alignment.centerLeft,
-                  maxWidth: _markSize,
-                  maxHeight: _markSize,
-                  child: Transform.translate(
-                    offset: const Offset(_markShift, 0),
-                    child: Image.asset(
-                      _markImage,
-                      width: _markSize,
-                      height: _markSize,
-                    ),
-                  ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: karamukWidth + _catShift,
+              height: _topBarHeight,
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                maxWidth: karamukWidth,
+                maxHeight: karamukHeight,
+                child: Transform.translate(
+                  offset: const Offset(_catShift, 0),
+                  child: const Karamuk(),
                 ),
               ),
             ),
