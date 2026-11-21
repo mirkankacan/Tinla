@@ -54,6 +54,7 @@ class Detected extends TunerState {
     required this.match,
     required this.doneIndices,
     this.sazSettings = const SazSettings(),
+    this.stale = false,
   });
 
   /// The effective tuning: transposed by the saz offset for baglama.
@@ -61,6 +62,10 @@ class Detected extends TunerState {
 
   /// The locked string, or null for automatic matching.
   final int? manualStringIndex;
+
+  /// True while the last reading is only held on screen after the pitch was
+  /// lost: it is old, no new sound backs it.
+  final bool stale;
 
   /// The smoothed frequency in Hz.
   final double frequency;

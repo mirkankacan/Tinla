@@ -130,7 +130,7 @@ void main() {
   test('silence after a pitch returns to Listening', () async {
     await controller().start();
     await feed(110, 2);
-    await feed(0, 6);
+    await feed(0, 6 + displayHoldFrames);
     expect(readState(), isA<Listening>());
   });
 
@@ -360,6 +360,104 @@ void main() {
     });
   });
 
+  group('display hold', () {
+    // The smoother drops a pitch after 6 empty frames; the hold starts there.
+    const dropout = 6;
+
+    test(
+      'keeps the last reading, stale, for exactly the hold frames',
+      () async {
+        await controller().start();
+        await feed(110, 3);
+        expect((readState() as Detected).stale, isFalse);
+        await feed(0, dropout - 1);
+        expect((readState() as Detected).stale, isFalse);
+        // Loss frame and the next hold-1 frames are held.
+        await feed(0, displayHoldFrames);
+        final held = readState() as Detected;
+        expect(held.stale, isTrue);
+        expect(held.frequency, closeTo(110, 0.001));
+        expect(held.match.stringIndex, 1);
+        await feed(0);
+        expect(readState(), isA<Listening>());
+      },
+    );
+
+    test('one frame short of the hold is still shown', () async {
+      await controller().start();
+      await feed(110, 3);
+      await feed(0, dropout + displayHoldFrames - 1);
+      expect((readState() as Detected).stale, isTrue);
+    });
+
+    test('a new real reading replaces it at once', () async {
+      await controller().start();
+      await feed(110, 3);
+      await feed(0, dropout + 5);
+      await feed(82.41);
+      final state = readState() as Detected;
+      expect(state.stale, isFalse);
+      expect(state.frequency, closeTo(82.41, 0.001));
+    });
+
+    test('the hold restarts for each loss', () async {
+      await controller().start();
+      await feed(110, 3);
+      await feed(0, dropout + displayHoldFrames);
+      expect(readState(), isA<Listening>());
+      await feed(110, 3);
+      await feed(0, dropout + displayHoldFrames - 1);
+      expect((readState() as Detected).stale, isTrue);
+    });
+
+    test('does not feed the done tracker or chime', () async {
+      await controller().start();
+      // 7 real frames plus 5 carried by the smoother are 12 in-tune frames.
+      await feed(110, 7);
+      // Loss: the held frames must not add the 13th in-tune frame.
+      await feed(0, dropout + displayHoldFrames - 1);
+      expect((readState() as Detected).doneIndices, isEmpty);
+      expect(feedback.playCount, 0);
+      // The tracker was broken by the null frames: 12 more is not enough.
+      await feed(110, 12);
+      expect((readState() as Detected).doneIndices, isEmpty);
+      expect(feedback.playCount, 0);
+    });
+
+    test('a held reading after done does not chime again', () async {
+      await controller().start();
+      await feed(110, 13);
+      expect(feedback.playCount, 1);
+      now += const Duration(seconds: 1);
+      await feed(0, dropout + displayHoldFrames - 1);
+      expect(feedback.playCount, 1);
+    });
+
+    for (final (name, action)
+        in <(String, Future<void> Function(TunerNotifier))>[
+          ('selectTuning', (n) => n.selectTuning(_byId('drop-d'))),
+          ('selectString', (n) async => n.selectString(2)),
+          ('clearString', (n) async => n.clearString()),
+          ('stopListening', (n) => n.stopListening()),
+          ('start', (n) => n.start()),
+        ]) {
+      test('$name ends it immediately', () async {
+        final notifier = controller();
+        await notifier.start();
+        await feed(110, 3);
+        await feed(0, dropout + 3);
+        expect((readState() as Detected).stale, isTrue);
+        await action(notifier);
+        expect(readState(), isA<Listening>());
+        if (name != 'stopListening') {
+          // Resuming listening must not resurrect the held reading.
+          await feed(0);
+          expect(readState(), isA<Listening>());
+        }
+      });
+    }
+  });
+
   group('done feedback', () {
     test(
       'plays once when a string first becomes done, not while it stays',
@@ -403,7 +501,7 @@ void main() {
         expect(readState(), isA<Detected>());
         // The window ends: the stream is trusted again.
         now += const Duration(milliseconds: 1);
-        await feed(0, 6);
+        await feed(0, 6 + displayHoldFrames);
         expect(readState(), isA<Listening>());
       },
     );
@@ -437,7 +535,7 @@ void main() {
         await feed(0, 6);
         expect(readState(), isA<Detected>());
         now += const Duration(milliseconds: 1);
-        await feed(0, 6);
+        await feed(0, 6 + displayHoldFrames);
         expect(readState(), isA<Listening>());
       },
     );
@@ -470,7 +568,7 @@ void main() {
       expect(reported.single.exception, isA<StateError>());
       expect((readState() as Detected).doneIndices, {1});
       now += const Duration(seconds: 1);
-      await feed(0, 6);
+      await feed(0, 6 + displayHoldFrames);
       expect(readState(), isA<Listening>());
     });
   });

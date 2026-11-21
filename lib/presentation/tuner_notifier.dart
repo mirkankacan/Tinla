@@ -18,6 +18,10 @@ import '../domain/usecases/save_tuning.dart';
 import 'providers.dart';
 import 'tuner_state.dart';
 
+/// How many analysis frames (about 46 ms each, so about 1 s) the last reading
+/// stays on screen after the pitch is lost.
+const displayHoldFrames = 22;
+
 /// Owns the tuner session: mic stream, selection, matching and persistence.
 class TunerNotifier extends Notifier<TunerState> {
   final StringDoneTracker _tracker = StringDoneTracker();
@@ -27,6 +31,10 @@ class TunerNotifier extends Notifier<TunerState> {
   SazSettings _sazSettings = const SazSettings();
   int? _manualStringIndex;
   double? _frequency;
+
+  /// Last real frequency, shown (stale) for [displayHoldFrames] after a loss.
+  double? _heldFrequency;
+  int _holdFramesLeft = 0;
   Set<int> _doneIndices = const {};
 
   /// Microphone frames before this instant are ignored: the done chime sounds
@@ -105,6 +113,7 @@ class TunerNotifier extends Notifier<TunerState> {
   Future<void> selectTuning(Tuning tuning) async {
     _baseTuning = tuning;
     _manualStringIndex = null;
+    _endHold();
     _resetDone();
     _publish();
     await _saveTuning(tuning);
@@ -129,17 +138,20 @@ class TunerNotifier extends Notifier<TunerState> {
       throw ArgumentError.value(index, 'index', 'must be in 0..${count - 1}');
     }
     _manualStringIndex = index;
+    _endHold();
     _publish();
   }
 
   /// Returns to automatic string matching.
   void clearString() {
     _manualStringIndex = null;
+    _endHold();
     _publish();
   }
 
   Future<void> _changeSaz(SazSettings settings) async {
     _sazSettings = settings;
+    _endHold();
     _resetDone();
     _publish();
     await _sazRepository.write(settings);
@@ -154,7 +166,14 @@ class TunerNotifier extends Notifier<TunerState> {
 
   void _onFrequency(double? frequency) {
     if (_chimePlaying || _now() < _mutedUntil) return;
+    if (frequency != null) {
+      _endHold();
+    } else if (_frequency != null) {
+      _heldFrequency = _frequency;
+      _holdFramesLeft = displayHoldFrames;
+    }
     _frequency = frequency;
+    // Only a real frequency feeds the done tracker; a held one never does.
     final match = _match();
     final previousDone = _doneIndices;
     _doneIndices = _tracker.update(
@@ -162,6 +181,7 @@ class TunerNotifier extends Notifier<TunerState> {
       cents: match?.cents,
     );
     _publish();
+    if (frequency == null && _holdFramesLeft > 0) _holdFramesLeft--;
     if (_doneIndices.difference(previousDone).isNotEmpty) _celebrate();
   }
 
@@ -202,8 +222,8 @@ class TunerNotifier extends Notifier<TunerState> {
     }
   }
 
-  MatchResult? _match() {
-    final frequency = _frequency;
+  MatchResult? _match([double? frequency]) {
+    frequency ??= _frequency;
     if (frequency == null) return null;
     final tuning = _effectiveTuning;
     final manual = _manualStringIndex;
@@ -220,8 +240,10 @@ class TunerNotifier extends Notifier<TunerState> {
 
   TunerState _buildState() {
     final tuning = _effectiveTuning;
-    final frequency = _frequency;
-    final match = _match();
+    final stale = _frequency == null;
+    final frequency =
+        _frequency ?? (_holdFramesLeft > 0 ? _heldFrequency : null);
+    final match = _match(frequency);
     return frequency == null || match == null
         ? Listening(
             tuning: tuning,
@@ -236,11 +258,18 @@ class TunerNotifier extends Notifier<TunerState> {
             match: match,
             doneIndices: _doneIndices,
             sazSettings: _sazSettings,
+            stale: stale,
           );
+  }
+
+  void _endHold() {
+    _heldFrequency = null;
+    _holdFramesLeft = 0;
   }
 
   void _clearPitch() {
     _frequency = null;
+    _endHold();
     _resetDone();
   }
 
