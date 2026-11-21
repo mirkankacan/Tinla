@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tinla/domain/entities/pitch_reading.dart';
+import 'package:tinla/domain/services/pitch_detector.dart';
 import 'package:tinla/domain/usecases/listen_to_pitch.dart';
 
 import '../../support/fake_audio.dart';
@@ -9,7 +13,11 @@ void main() {
 
   setUp(() {
     input = FakeAudioInputRepository();
-    listenToPitch = ListenToPitch(input, FakePitchDetector(), sampleRate: 44100);
+    listenToPitch = ListenToPitch(
+      input,
+      FakePitchDetector(),
+      sampleRate: 44100,
+    );
   });
 
   test('emits the smoothed frequency for steady input', () async {
@@ -75,4 +83,35 @@ void main() {
     expect(second, [220.0]);
     await secondSubscription.cancel();
   });
+
+  test('unpitched windows still teach the noise floor their level', () async {
+    final detector = _ScriptedDetector();
+    final scripted = ListenToPitch(input, detector, sampleRate: 44100);
+    final values = <double?>[];
+    final subscription = scripted().listen(values.add);
+    // Room noise: no pitch found, window RMS 0.01.
+    detector.script.add(null);
+    input.emitWindow(Float32List.fromList(List.filled(8, 0.01)));
+    // A pitched reading at 1.5x the room level is below the 2x gate.
+    detector.script.add(
+      const PitchReading(frequency: 110, clarity: 0.95, level: 0.015),
+    );
+    input.emitWindow(Float32List.fromList(List.filled(8, 0.015)));
+    // One at 3x passes.
+    detector.script.add(
+      const PitchReading(frequency: 110, clarity: 0.95, level: 0.03),
+    );
+    input.emitWindow(Float32List.fromList(List.filled(8, 0.03)));
+    await pumpEventQueue();
+    expect(values, [null, null, 110.0]);
+    await subscription.cancel();
+  });
+}
+
+class _ScriptedDetector implements PitchDetector {
+  final script = <PitchReading?>[];
+
+  @override
+  Future<PitchReading?> detect(Float32List samples, int sampleRate) async =>
+      script.removeAt(0);
 }

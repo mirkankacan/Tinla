@@ -17,6 +17,9 @@ class FakeAudioInputRepository implements AudioInputRepository {
   void emit(double frequency) =>
       _controller!.add(Float32List.fromList([frequency]));
 
+  /// Pushes a raw window, for tests that care about its level.
+  void emitWindow(Float32List window) => _controller!.add(window);
+
   void emitError(Object error) => _controller!.addError(error);
 
   void emitMany(double frequency, int count) {

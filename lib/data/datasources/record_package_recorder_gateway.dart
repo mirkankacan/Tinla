@@ -6,12 +6,15 @@ import 'recorder_gateway.dart';
 
 /// Builds the `record` configuration for raw PCM16 capture.
 ///
-/// Source choice: `unprocessed` is the least-processed Android source (no AGC,
-/// no noise suppression). This package version has no per-device fallback, so a
-/// device without unprocessed support would fail at start; `voiceRecognition`
-/// would be the next-best source if that shows up on real hardware. Echo
-/// cancel, auto gain and noise suppression are off so the pitch detector sees
-/// the raw signal.
+/// Source choice: plain `mic` with echo cancel, auto gain and noise
+/// suppression off. Measured on a Xiaomi (Android 16) with the same plucks:
+/// `unprocessed` peaks at RMS 0.020 (noise floor 0.77e-3, peak/floor 25),
+/// `mic` at 0.341 (floor 1.59e-3, peak/floor 215), `camcorder` at 0.329
+/// (floor 9.65e-3, peak/floor 34). `mic` + AGC + noise suppression pumps the
+/// amplitude, so processing stays off. `unprocessed` is about 17x quieter
+/// here with 8x worse signal-to-noise, so a ringing string fell under the
+/// detector sooner. The level gate is relative to the tracked noise floor
+/// because `mic`'s floor is above any sensible absolute threshold.
 RecordConfig buildRecordConfig({
   required int sampleRate,
   required int channelCount,
@@ -24,7 +27,7 @@ RecordConfig buildRecordConfig({
     autoGain: false,
     noiseSuppress: false,
     androidConfig: const AndroidRecordConfig(
-      audioSource: AndroidAudioSource.unprocessed,
+      audioSource: AndroidAudioSource.mic,
     ),
   );
 }
@@ -32,7 +35,7 @@ RecordConfig buildRecordConfig({
 /// [RecorderGateway] backed by the `record` package.
 class RecordPackageRecorderGateway implements RecorderGateway {
   RecordPackageRecorderGateway([AudioRecorder? recorder])
-      : _recorder = recorder ?? AudioRecorder();
+    : _recorder = recorder ?? AudioRecorder();
 
   final AudioRecorder _recorder;
 

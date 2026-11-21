@@ -39,7 +39,7 @@ void main() {
 
   test('all-zero window is unpitched or below the level gate', () async {
     final reading = await detector.detect(Float32List(window), 44100);
-    expect(reading == null || reading.level < minLevel, isTrue);
+    expect(reading == null || reading.level < absoluteMinLevel, isTrue);
   });
 
   test('white noise is unpitched or below the clarity gate', () async {
