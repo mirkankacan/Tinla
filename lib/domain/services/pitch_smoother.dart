@@ -46,6 +46,23 @@ const octaveToleranceCents = 40.0;
 /// can follow) lost the lock for most of the time.
 const newNoteLevelRatio = 1.25;
 
+/// A level rise of at least this multiple over the previous frame is a real
+/// pluck (5x to 10x on the recordings, 1.7x for a soft pluck over a ringing
+/// string), as opposed to a wobble inside a ring-out.
+///
+/// The two ratios have different jobs. [newNoteLevelRatio] decides when the
+/// smoother must acquire a pitch afresh: low, because speech and humming have
+/// to lose the lock. This one decides when the old reading is stale and the
+/// screen must not keep showing it ([PitchSmoother.startedNewSound]): higher,
+/// so a small wobble in a ringing string keeps the held reading on screen (the
+/// hold lasts 22 frames, re-acquisition about 5) instead of flickering.
+///
+/// Evidence (private recordings, display simulation over 38 plucks): ratio
+/// 1.25 gives 12 blank flickers mid-ring, 1.5 gives 6, 2.0 gives 4 but leaves
+/// the previous string on screen for 5 frames after a soft real pluck (1.7x),
+/// 3.0 leaves it for 26 frames. 1.5 and 1.7 show no stale string at all.
+const newPluckLevelRatio = 1.5;
+
 /// Octave correction needs at least this many accepted readings of history, so
 /// a wrong first reading (attack frames) can not anchor the octave alone. It is
 /// also the smallest allowed `windowSize`.
@@ -150,10 +167,15 @@ class PitchSmoother {
   var _rejectedInARow = 0;
   double? _lastLevel;
 
-  /// True when the last [add] dropped the history because the level rose by
-  /// [newNoteLevelRatio]: a new sound began and the old reading is stale.
+  /// True when the last [add] saw the level rise by [newPluckLevelRatio] over
+  /// the previous frame (to a level above the gate): a real pluck began and the
+  /// old reading is stale. A smaller rise (down to [newNoteLevelRatio]) drops
+  /// the lock of an accepted frame but does not set this.
   bool get startedNewSound => _startedNewSound;
   var _startedNewSound = false;
+
+  /// Level of the previous frame, accepted or not.
+  double? _previousFrameLevel;
 
   /// Feeds one frame. Returns the median of the last [windowSize] accepted
   /// frequencies, or null when there is no usable pitch.
@@ -169,8 +191,11 @@ class PitchSmoother {
   /// [level] is the window RMS; it defaults to `reading.level` and must be
   /// passed when there is no reading, so silent frames still teach the floor.
   double? add(PitchReading? reading, {double? level}) {
-    _startedNewSound = false;
     final frameLevel = level ?? reading?.level;
+    _startedNewSound = _isPluck(frameLevel);
+    if (frameLevel != null && frameLevel.isFinite) {
+      _previousFrameLevel = frameLevel;
+    }
     if (!_isAccepted(reading, frameLevel)) {
       if (frameLevel != null) _noiseFloor.update(frameLevel);
       return _miss();
@@ -178,7 +203,6 @@ class PitchSmoother {
     final last = _lastLevel;
     if (last != null && frameLevel! >= last * newNoteLevelRatio) {
       _clearHistory();
-      _startedNewSound = true;
     }
     _lastLevel = frameLevel;
     final frequency = reading!.frequency;
@@ -202,6 +226,7 @@ class PitchSmoother {
   void reset() {
     _noiseFloor.reset();
     _clearHistory();
+    _previousFrameLevel = null;
     _rejectedInARow = 0;
   }
 
@@ -243,6 +268,18 @@ class PitchSmoother {
 
   static double _cents(double frequency, double reference) =>
       1200 * math.log(frequency / reference) / math.ln2;
+
+  /// A rise of [newPluckLevelRatio] over the previous frame, to a level that
+  /// passes the level gate. Independent of the pitch gates and of the lock: a
+  /// pluck whose attack frames are unclear, or that follows a dropout, still
+  /// makes whatever was shown stale.
+  bool _isPluck(double? level) {
+    final previous = _previousFrameLevel;
+    if (level == null || !level.isFinite || previous == null) return false;
+    return level >= previous * newPluckLevelRatio &&
+        level >= absoluteMinLevel &&
+        level >= (_noiseFloor.floor ?? 0) * noiseFloorFactor;
+  }
 
   bool _isAccepted(PitchReading? reading, double? level) {
     if (reading == null || level == null) return false;

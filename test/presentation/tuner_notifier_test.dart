@@ -434,6 +434,19 @@ void main() {
       },
     );
 
+    test('a 1.3x level wobble in the ring keeps the reading on screen', () async {
+      await controller().start();
+      await feedPluck(110, 0.1, defaultAcquisitionFrames);
+      // The smoother drops its lock (rise >= newNoteLevelRatio) but this is no
+      // pluck: the held reading stays until the pitch is acquired again.
+      await feedPluck(110, 0.13, 1);
+      final held = readState() as Detected;
+      expect(held.stale, isTrue);
+      expect(held.match.stringIndex, 1);
+      await feedPluck(110, 0.13, defaultAcquisitionFrames - 1);
+      expect((readState() as Detected).stale, isFalse);
+    });
+
     test('a plain loss still holds the last reading', () async {
       await controller().start();
       await feedPluck(110, 0.1, defaultAcquisitionFrames);

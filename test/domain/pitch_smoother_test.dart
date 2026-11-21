@@ -580,6 +580,46 @@ void main() {
       expect(smoother.startedNewSound, isFalse);
     });
 
+    test(
+      'a rise between the two ratios drops the lock but is no new pluck',
+      () {
+        final smoother = locked();
+        final level = 0.1 * (newNoteLevelRatio + newPluckLevelRatio) / 2;
+        expect(smoother.add(_reading(110, level: level)), isNull);
+        expect(smoother.startedNewSound, isFalse);
+      },
+    );
+
+    test('startedNewSound needs a rise of newPluckLevelRatio', () {
+      final below = locked()
+        ..add(_reading(110, level: 0.1 * newPluckLevelRatio - 1e-6));
+      expect(below.startedNewSound, isFalse);
+      final at = locked()..add(_reading(110, level: 0.1 * newPluckLevelRatio));
+      expect(at.startedNewSound, isTrue);
+    });
+
+    test(
+      'a pluck after a dropout or with unclear attack frames is flagged',
+      () {
+        final dropped = locked();
+        for (var i = 0; i < 6; i++) {
+          dropped.add(null, level: 0.01);
+        }
+        dropped.add(_reading(110, level: 0.5));
+        expect(dropped.startedNewSound, isTrue);
+        final unclear = locked();
+        unclear.add(_reading(110, clarity: 0.5, level: 0.5));
+        expect(unclear.startedNewSound, isTrue);
+      },
+    );
+
+    test('a rise below the level gate is no pluck', () {
+      final smoother = PitchSmoother();
+      smoother.add(null, level: 1e-5);
+      smoother.add(null, level: 1.5e-4);
+      expect(smoother.startedNewSound, isFalse);
+    });
+
     test('startedNewSound is false for a dropout and for plain rejects', () {
       final smoother = locked();
       for (var i = 0; i < 6; i++) {
