@@ -1,3 +1,5 @@
+import 'string_matcher.dart' show inTuneThresholdCents;
+
 /// Tracks which strings have been held in tune long enough to count as done.
 ///
 /// Frame-based, no clock: call [update] once per analysis frame (about 46 ms).
@@ -6,7 +8,7 @@
 class StringDoneTracker {
   StringDoneTracker({
     this.holdFrames = 13,
-    this.doneBandCents = 3.0,
+    this.doneBandCents = inTuneThresholdCents,
     this.releaseCents = 15.0,
     this.releaseFrames = 3,
   }) {
@@ -27,7 +29,9 @@ class StringDoneTracker {
   /// Consecutive in-band frames needed to mark a string done.
   final int holdFrames;
 
-  /// A frame counts as in band when |cents| is at most this.
+  /// A frame counts as in band when |cents| is at most this: the same band
+  /// ([inTuneThresholdCents]) the screen uses for its green in-tune state, so
+  /// green never shows before the string can count as done.
   ///
   /// 3 cents: on the recordings 30 of 32 real plucks hold a 13-frame run inside
   /// 3 cents of their own settled pitch (the same as at 5 cents; the other two

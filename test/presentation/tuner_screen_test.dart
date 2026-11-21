@@ -777,14 +777,14 @@ void main() {
       expect(headstock(tester).doneIndices, {0, 5});
     });
 
-    testWidgets('detectedInTune follows the +-5 cent match', (tester) async {
+    testWidgets('detectedInTune follows the +-3 cent match', (tester) async {
       final fake = await _pump(
         tester,
-        detectedState(tuning: _guitar, stringIndex: 3, cents: 4),
+        detectedState(tuning: _guitar, stringIndex: 3, cents: 2),
       );
       expect(headstock(tester).detectedInTune, isTrue);
       fake.notifier.emit(
-        detectedState(tuning: _guitar, stringIndex: 3, cents: 6),
+        detectedState(tuning: _guitar, stringIndex: 3, cents: 4),
       );
       await tester.pump();
       expect(headstock(tester).detectedInTune, isFalse);

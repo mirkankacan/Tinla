@@ -2,7 +2,11 @@ import '../entities/note.dart';
 import '../entities/tuning.dart';
 
 /// A string counts as in tune when its deviation is within this many cents.
-const inTuneThresholdCents = 5.0;
+///
+/// One source of truth: the screen's green state, the "Akorda" verdict and
+/// the done tracker's band all use it (3 cents: the tuner goes on until the
+/// string is inside it).
+const inTuneThresholdCents = 3.0;
 
 /// The outcome of matching a frequency against one string of a tuning.
 class MatchResult {

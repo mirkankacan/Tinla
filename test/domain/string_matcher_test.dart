@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/domain/entities/note.dart';
 import 'package:tinla/domain/entities/tuning.dart';
+import 'package:tinla/domain/services/string_done_tracker.dart';
 import 'package:tinla/domain/services/string_matcher.dart';
 import 'package:tinla/domain/tunings.dart';
 
@@ -16,22 +17,23 @@ void main() {
   final bozuk = _byId('baglama-bozuk');
   final invalid = [0.0, -5.0, double.nan, double.infinity];
 
-  test('threshold constant is 5 cents', () {
-    expect(inTuneThresholdCents, 5.0);
+  test('threshold constant is 3 cents, the done band of the tracker', () {
+    expect(inTuneThresholdCents, 3.0);
+    expect(StringDoneTracker().doneBandCents, inTuneThresholdCents);
   });
 
   group('MatchResult.isInTune', () {
-    test('exactly +-5 cents is in tune', () {
-      expect(const MatchResult(stringIndex: 0, cents: 5.0).isInTune, isTrue);
-      expect(const MatchResult(stringIndex: 0, cents: -5.0).isInTune, isTrue);
+    test('exactly +-3 cents is in tune', () {
+      expect(const MatchResult(stringIndex: 0, cents: 3.0).isInTune, isTrue);
+      expect(const MatchResult(stringIndex: 0, cents: -3.0).isInTune, isTrue);
     });
-    test('just beyond +-5 cents is not in tune', () {
+    test('just beyond +-3 cents is not in tune', () {
       expect(
-        const MatchResult(stringIndex: 0, cents: 5.0001).isInTune,
+        const MatchResult(stringIndex: 0, cents: 3.0001).isInTune,
         isFalse,
       );
       expect(
-        const MatchResult(stringIndex: 0, cents: -5.0001).isInTune,
+        const MatchResult(stringIndex: 0, cents: -3.0001).isInTune,
         isFalse,
       );
     });
@@ -50,10 +52,10 @@ void main() {
       expect(result.cents, closeTo(31.2, 0.5));
       expect(result.isInTune, isFalse);
     });
-    test('4.9 cents sharp is in tune, 5.1 is not', () {
+    test('2.9 cents sharp is in tune, 3.1 is not', () {
       final target = standard.strings[0].note.frequency;
-      final inside = matchAuto(standard, _shifted(target, 4.9));
-      final outside = matchAuto(standard, _shifted(target, 5.1));
+      final inside = matchAuto(standard, _shifted(target, 2.9));
+      final outside = matchAuto(standard, _shifted(target, 3.1));
       expect(inside.stringIndex, 0);
       expect(inside.isInTune, isTrue);
       expect(outside.stringIndex, 0);
@@ -61,8 +63,8 @@ void main() {
     });
     test('negative side of the threshold is symmetric', () {
       final target = standard.strings[0].note.frequency;
-      expect(matchAuto(standard, _shifted(target, -4.9)).isInTune, isTrue);
-      expect(matchAuto(standard, _shifted(target, -5.1)).isInTune, isFalse);
+      expect(matchAuto(standard, _shifted(target, -2.9)).isInTune, isTrue);
+      expect(matchAuto(standard, _shifted(target, -3.1)).isInTune, isFalse);
     });
     test('exact tie goes to the lower index (two equal strings)', () {
       // Deterministic tie: a custom tuning with two identical strings.
