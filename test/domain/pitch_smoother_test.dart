@@ -11,7 +11,7 @@ PitchReading _reading(
 void main() {
   test('gate constants', () {
     expect(minClarity, 0.85);
-    expect(minLevel, 0.01);
+    expect(minLevel, 0.0015);
     expect(minFrequency, 55.0);
     expect(maxFrequency, 1000.0);
   });
@@ -20,7 +20,7 @@ void main() {
     test('rejected readings return null before any accepted reading', () {
       final smoother = PitchSmoother();
       expect(smoother.add(null), isNull);
-      expect(smoother.add(_reading(110, level: 0.009)), isNull);
+      expect(smoother.add(_reading(110, level: 0.0014)), isNull);
       expect(smoother.add(_reading(110, clarity: 0.84)), isNull);
       expect(smoother.add(_reading(54.9)), isNull);
       expect(smoother.add(_reading(1000.1)), isNull);
@@ -29,7 +29,7 @@ void main() {
       expect(PitchSmoother().add(_reading(55.0)), 55.0);
       expect(PitchSmoother().add(_reading(1000.0)), 1000.0);
       expect(PitchSmoother().add(_reading(110, clarity: 0.85)), 110.0);
-      expect(PitchSmoother().add(_reading(110, level: 0.01)), 110.0);
+      expect(PitchSmoother().add(_reading(110, level: 0.0015)), 110.0);
     });
     test('NaN and infinite values are rejected without throwing', () {
       final smoother = PitchSmoother();

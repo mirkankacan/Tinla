@@ -6,7 +6,11 @@ import '../entities/pitch_reading.dart';
 const minClarity = 0.85;
 
 /// Readings with a lower window RMS are rejected as silence or room noise.
-const minLevel = 0.01;
+///
+/// Measured on a phone with the unprocessed (no gain control) microphone
+/// source: room noise 0.0002-0.0006, a plucked guitar string peaks near 0.014
+/// and stays above 0.0015 for about five seconds while it decays.
+const minLevel = 0.0015;
 
 /// Lowest accepted frequency in Hz.
 const minFrequency = 55.0;
