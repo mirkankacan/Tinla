@@ -1,0 +1,188 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/entities/saz_settings.dart';
+import '../domain/entities/tuning.dart';
+import '../domain/repositories/mic_permission_repository.dart';
+import '../domain/repositories/saz_settings_repository.dart';
+import '../domain/services/string_done_tracker.dart';
+import '../domain/services/string_matcher.dart';
+import '../domain/tunings.dart';
+import '../domain/usecases/listen_to_pitch.dart';
+import '../domain/usecases/load_saved_tuning.dart';
+import '../domain/usecases/request_mic_permission.dart';
+import '../domain/usecases/save_tuning.dart';
+import 'providers.dart';
+import 'tuner_state.dart';
+
+/// Owns the tuner session: mic stream, selection, matching and persistence.
+class TunerNotifier extends Notifier<TunerState> {
+  final StringDoneTracker _tracker = StringDoneTracker();
+  StreamSubscription<double?>? _subscription;
+  int _session = 0;
+  Tuning _baseTuning = standardTuning;
+  SazSettings _sazSettings = const SazSettings();
+  int? _manualStringIndex;
+  double? _frequency;
+  Set<int> _doneIndices = const {};
+
+  ListenToPitch get _listenToPitch => ref.read(listenToPitchProvider);
+  RequestMicPermission get _requestMicPermission =>
+      ref.read(requestMicPermissionProvider);
+  LoadSavedTuning get _loadSavedTuning => ref.read(loadSavedTuningProvider);
+  SaveTuning get _saveTuning => ref.read(saveTuningProvider);
+  SazSettingsRepository get _sazRepository =>
+      ref.read(sazSettingsRepositoryProvider);
+
+  /// Matching tuning: baglama is transposed by the saz offset, guitar never.
+  Tuning get _effectiveTuning => _baseTuning.instrument == Instrument.baglama
+      ? _baseTuning.transposedBy(_sazSettings.totalOffset)
+      : _baseTuning;
+
+  @override
+  TunerState build() {
+    ref.onDispose(() {
+      _session++;
+      unawaited(_subscription?.cancel());
+    });
+    return Listening(
+      tuning: _baseTuning,
+      manualStringIndex: null,
+      doneIndices: const {},
+    );
+  }
+
+  /// Restores saved settings, asks for the microphone and starts listening.
+  Future<void> start() async {
+    final session = ++_session;
+    await _cancelSubscription();
+    final tuning = await _loadSavedTuning();
+    final sazSettings = await _sazRepository.read();
+    final permission = await _requestMicPermission();
+    if (session != _session) return;
+
+    if (permission != MicPermissionState.granted) {
+      state = PermissionRequired(
+        permanentlyDenied: permission == MicPermissionState.permanentlyDenied,
+      );
+      return;
+    }
+    _baseTuning = tuning;
+    _sazSettings = sazSettings;
+    _manualStringIndex = null;
+    _clearPitch();
+    _publish();
+    _subscription = _listenToPitch().listen(_onFrequency);
+  }
+
+  /// Stops the microphone and clears the pitch; call it when the app pauses.
+  Future<void> stopListening() async {
+    _session++;
+    await _cancelSubscription();
+    if (state is PermissionRequired) return;
+    _clearPitch();
+    _publish();
+  }
+
+  /// Switches to [tuning] and persists its id.
+  Future<void> selectTuning(Tuning tuning) async {
+    _baseTuning = tuning;
+    _manualStringIndex = null;
+    _resetDone();
+    _publish();
+    await _saveTuning(tuning);
+  }
+
+  /// Switches to the default tuning of [instrument] and persists it.
+  Future<void> selectInstrument(Instrument instrument) =>
+      selectTuning(defaultTuningFor(instrument));
+
+  /// Selects a saz size and persists the settings.
+  Future<void> selectSazSize(SazSize size) =>
+      _changeSaz(_sazSettings.withSize(size));
+
+  /// Shifts the saz by [deltaSemitones] for the current size and persists it.
+  Future<void> shiftSaz(int deltaSemitones) =>
+      _changeSaz(_sazSettings.shiftedBy(deltaSemitones));
+
+  /// Locks matching to one string.
+  void selectString(int index) {
+    final count = _effectiveTuning.strings.length;
+    if (index < 0 || index >= count) {
+      throw ArgumentError.value(index, 'index', 'must be in 0..${count - 1}');
+    }
+    _manualStringIndex = index;
+    _publish();
+  }
+
+  /// Returns to automatic string matching.
+  void clearString() {
+    _manualStringIndex = null;
+    _publish();
+  }
+
+  Future<void> _changeSaz(SazSettings settings) async {
+    _sazSettings = settings;
+    _resetDone();
+    _publish();
+    await _sazRepository.write(settings);
+  }
+
+  void _onFrequency(double? frequency) {
+    _frequency = frequency;
+    final match = _match();
+    _doneIndices = _tracker.update(
+      stringIndex: match?.stringIndex,
+      cents: match?.cents,
+    );
+    _publish();
+  }
+
+  MatchResult? _match() {
+    final frequency = _frequency;
+    if (frequency == null) return null;
+    final tuning = _effectiveTuning;
+    final manual = _manualStringIndex;
+    return manual == null
+        ? matchAuto(tuning, frequency)
+        : matchManual(tuning, manual, frequency);
+  }
+
+  void _publish() {
+    final tuning = _effectiveTuning;
+    final frequency = _frequency;
+    final match = _match();
+    state = frequency == null || match == null
+        ? Listening(
+            tuning: tuning,
+            manualStringIndex: _manualStringIndex,
+            doneIndices: _doneIndices,
+            sazSettings: _sazSettings,
+          )
+        : Detected(
+            tuning: tuning,
+            manualStringIndex: _manualStringIndex,
+            frequency: frequency,
+            match: match,
+            doneIndices: _doneIndices,
+            sazSettings: _sazSettings,
+          );
+  }
+
+  void _clearPitch() {
+    _frequency = null;
+    _resetDone();
+  }
+
+  void _resetDone() {
+    _tracker.reset();
+    _doneIndices = const {};
+  }
+
+  Future<void> _cancelSubscription() async {
+    final subscription = _subscription;
+    _subscription = null;
+    await subscription?.cancel();
+  }
+}

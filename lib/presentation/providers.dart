@@ -1,0 +1,74 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/datasources/audio_format.dart';
+import '../data/datasources/record_package_recorder_gateway.dart';
+import '../data/datasources/yin_pitch_detector.dart';
+import '../data/repositories/permission_handler_mic_permission_repository.dart';
+import '../data/repositories/record_audio_input_repository.dart';
+import '../data/repositories/shared_prefs_saz_settings_repository.dart';
+import '../data/repositories/shared_prefs_tuning_repository.dart';
+import '../domain/repositories/audio_input_repository.dart';
+import '../domain/repositories/mic_permission_repository.dart';
+import '../domain/repositories/saz_settings_repository.dart';
+import '../domain/repositories/tuning_repository.dart';
+import '../domain/services/pitch_detector.dart';
+import '../domain/usecases/listen_to_pitch.dart';
+import '../domain/usecases/load_saved_tuning.dart';
+import '../domain/usecases/request_mic_permission.dart';
+import '../domain/usecases/save_tuning.dart';
+import 'tuner_notifier.dart';
+import 'tuner_state.dart';
+
+/// The microphone window source.
+final audioInputRepositoryProvider = Provider<AudioInputRepository>(
+  (ref) => RecordAudioInputRepository(RecordPackageRecorderGateway()),
+);
+
+/// The YIN pitch detector.
+final pitchDetectorProvider = Provider<PitchDetector>(
+  (ref) => YinPitchDetector(),
+);
+
+/// The microphone permission access.
+final micPermissionRepositoryProvider = Provider<MicPermissionRepository>(
+  (ref) => PermissionHandlerMicPermissionRepository(),
+);
+
+/// Stored tuning id.
+final tuningRepositoryProvider = Provider<TuningRepository>(
+  (ref) => SharedPrefsTuningRepository(),
+);
+
+/// Stored saz settings.
+final sazSettingsRepositoryProvider = Provider<SazSettingsRepository>(
+  (ref) => SharedPrefsSazSettingsRepository(),
+);
+
+/// Pitch stream use case.
+final listenToPitchProvider = Provider<ListenToPitch>(
+  (ref) => ListenToPitch(
+    ref.watch(audioInputRepositoryProvider),
+    ref.watch(pitchDetectorProvider),
+    sampleRate: micSampleRate,
+  ),
+);
+
+/// Microphone permission use case.
+final requestMicPermissionProvider = Provider<RequestMicPermission>(
+  (ref) => RequestMicPermission(ref.watch(micPermissionRepositoryProvider)),
+);
+
+/// Saved tuning restore use case.
+final loadSavedTuningProvider = Provider<LoadSavedTuning>(
+  (ref) => LoadSavedTuning(ref.watch(tuningRepositoryProvider)),
+);
+
+/// Tuning save use case.
+final saveTuningProvider = Provider<SaveTuning>(
+  (ref) => SaveTuning(ref.watch(tuningRepositoryProvider)),
+);
+
+/// The tuner session state.
+final tunerProvider = NotifierProvider<TunerNotifier, TunerState>(
+  TunerNotifier.new,
+);

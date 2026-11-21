@@ -1,0 +1,310 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tinla/domain/entities/saz_settings.dart';
+import 'package:tinla/domain/entities/tuning.dart';
+import 'package:tinla/domain/repositories/mic_permission_repository.dart';
+import 'package:tinla/domain/repositories/saz_settings_repository.dart';
+import 'package:tinla/domain/repositories/tuning_repository.dart';
+import 'package:tinla/domain/tunings.dart';
+import 'package:tinla/presentation/providers.dart';
+import 'package:tinla/presentation/tuner_notifier.dart';
+import 'package:tinla/presentation/tuner_state.dart';
+
+import '../support/fake_audio.dart';
+
+class _FakeTuningRepository implements TuningRepository {
+  String? id;
+
+  @override
+  Future<String?> readTuningId() async => id;
+
+  @override
+  Future<void> writeTuningId(String id) async => this.id = id;
+}
+
+class _FakeSazSettingsRepository implements SazSettingsRepository {
+  SazSettings settings = const SazSettings();
+
+  @override
+  Future<SazSettings> read() async => settings;
+
+  @override
+  Future<void> write(SazSettings settings) async => this.settings = settings;
+}
+
+class _FakeMicPermissionRepository implements MicPermissionRepository {
+  MicPermissionState result = MicPermissionState.granted;
+
+  @override
+  Future<MicPermissionState> request() async => result;
+
+  @override
+  Future<void> openSettings() async {}
+}
+
+Tuning _byId(String id) => allTunings.firstWhere((tuning) => tuning.id == id);
+
+void main() {
+  late FakeAudioInputRepository input;
+  late _FakeTuningRepository tuningRepository;
+  late _FakeSazSettingsRepository sazRepository;
+  late _FakeMicPermissionRepository permission;
+  late ProviderContainer container;
+
+  ProviderContainer newContainer() {
+    final created = ProviderContainer(
+      overrides: [
+        audioInputRepositoryProvider.overrideWithValue(input),
+        pitchDetectorProvider.overrideWithValue(FakePitchDetector()),
+        micPermissionRepositoryProvider.overrideWithValue(permission),
+        tuningRepositoryProvider.overrideWithValue(tuningRepository),
+        sazSettingsRepositoryProvider.overrideWithValue(sazRepository),
+      ],
+    );
+    addTearDown(created.dispose);
+    return created;
+  }
+
+  TunerState readState() => container.read(tunerProvider);
+  TunerNotifier controller() => container.read(tunerProvider.notifier);
+
+  Future<void> feed(double frequency, [int count = 1]) async {
+    input.emitMany(frequency, count);
+    await pumpEventQueue();
+  }
+
+  setUp(() {
+    input = FakeAudioInputRepository();
+    tuningRepository = _FakeTuningRepository();
+    sazRepository = _FakeSazSettingsRepository();
+    permission = _FakeMicPermissionRepository();
+    container = newContainer();
+  });
+
+  test('granted permission gives Listening, then a 110 Hz frame is Detected',
+      () async {
+    await controller().start();
+    expect(readState(), isA<Listening>());
+
+    await feed(110);
+    final state = readState() as Detected;
+    expect(state.match.stringIndex, 1);
+    expect(state.frequency, closeTo(110, 0.001));
+    expect(state.tuning.id, 'standard');
+  });
+
+  test('silence after a pitch returns to Listening', () async {
+    await controller().start();
+    await feed(110, 2);
+    await feed(0, 6);
+    expect(readState(), isA<Listening>());
+  });
+
+  test('denied permission is PermissionRequired(permanentlyDenied: false)',
+      () async {
+    permission.result = MicPermissionState.denied;
+    await controller().start();
+    final state = readState() as PermissionRequired;
+    expect(state.permanentlyDenied, isFalse);
+    expect(input.windowsCallCount, 0);
+  });
+
+  test('permanently denied permission sets the flag', () async {
+    permission.result = MicPermissionState.permanentlyDenied;
+    await controller().start();
+    expect((readState() as PermissionRequired).permanentlyDenied, isTrue);
+  });
+
+  test('start twice cancels the first stream and listens once', () async {
+    final notifier = controller();
+    await notifier.start();
+    await notifier.start();
+    expect(input.cancelCount, 1);
+    expect(input.isListening, isTrue);
+  });
+
+  test('selectTuning recomputes the match immediately and persists the id',
+      () async {
+    final notifier = controller();
+    await notifier.start();
+    await feed(73.42, 3);
+    final before = readState() as Detected;
+    expect(before.match.isInTune, isFalse);
+
+    await notifier.selectTuning(_byId('drop-d'));
+
+    final after = readState() as Detected;
+    expect(after.tuning.id, 'drop-d');
+    expect(after.match.stringIndex, 0);
+    expect(after.match.cents.abs(), lessThan(1));
+    expect(tuningRepository.id, 'drop-d');
+  });
+
+  test('selectString uses matchManual, clearString returns to auto', () async {
+    final notifier = controller();
+    await notifier.start();
+    await feed(110, 2);
+
+    notifier.selectString(3);
+    final manual = readState() as Detected;
+    expect(manual.manualStringIndex, 3);
+    expect(manual.match.stringIndex, 3);
+    expect(manual.match.cents, lessThan(-900));
+
+    notifier.clearString();
+    final auto = readState() as Detected;
+    expect(auto.manualStringIndex, isNull);
+    expect(auto.match.stringIndex, 1);
+  });
+
+  test('selectString out of range throws ArgumentError', () async {
+    final notifier = controller();
+    await notifier.start();
+    expect(() => notifier.selectString(6), throwsArgumentError);
+    expect(() => notifier.selectString(-1), throwsArgumentError);
+  });
+
+  test('selectString while Listening keeps the lock without a match', () async {
+    final notifier = controller();
+    await notifier.start();
+    notifier.selectString(2);
+    expect((readState() as Listening).manualStringIndex, 2);
+  });
+
+  group('baglama and saz size', () {
+    Future<TunerNotifier> startBozuk() async {
+      final notifier = controller();
+      await notifier.start();
+      await notifier.selectInstrument(Instrument.baglama);
+      return notifier;
+    }
+
+    test('kisaSap puts 146.83 Hz in tune on course 0, uzunSap does not',
+        () async {
+      final notifier = await startBozuk();
+      await feed(146.83, 3);
+      final uzun = readState() as Detected;
+      expect(uzun.match.isInTune && uzun.match.stringIndex == 0, isFalse);
+
+      await notifier.selectSazSize(SazSize.kisaSap);
+      final kisa = readState() as Detected;
+      expect(kisa.match.stringIndex, 0);
+      expect(kisa.match.isInTune, isTrue);
+      expect(kisa.tuning.strings.first.label, 'La (A)');
+    });
+
+    test('shiftSaz(-1) on kisaSap gives offset 4 and survives a restart',
+        () async {
+      final notifier = await startBozuk();
+      await notifier.selectSazSize(SazSize.kisaSap);
+      await notifier.shiftSaz(-1);
+      expect(sazRepository.settings.totalOffset, 4);
+
+      container = newContainer();
+      await controller().start();
+      await feed(110, 1);
+      final state = readState() as Detected;
+      expect(state.sazSettings.size, SazSize.kisaSap);
+      expect(state.sazSettings.totalOffset, 4);
+      expect(state.tuning.id, 'baglama-bozuk');
+      expect(
+        state.tuning.strings.first.note.frequency,
+        closeTo(110 * 1.259921, 0.05),
+      );
+    });
+
+    test('selectInstrument(baglama) selects Bozuk, clears the string, persists',
+        () async {
+      final notifier = controller();
+      await notifier.start();
+      notifier.selectString(2);
+      await notifier.selectInstrument(Instrument.baglama);
+
+      final state = readState() as Listening;
+      expect(state.tuning.id, 'baglama-bozuk');
+      expect(state.manualStringIndex, isNull);
+      expect(tuningRepository.id, 'baglama-bozuk');
+
+      container = newContainer();
+      await controller().start();
+      expect((readState() as Listening).tuning.id, 'baglama-bozuk');
+    });
+  });
+
+  test('guitar results ignore the saz offset', () async {
+    sazRepository.settings = const SazSettings(size: SazSize.kisaSap);
+    await controller().start();
+    await feed(110, 3);
+    final state = readState() as Detected;
+    expect(state.match.stringIndex, 1);
+    expect(state.match.isInTune, isTrue);
+    expect(state.tuning.strings[1].note.frequency, closeTo(110, 0.01));
+  });
+
+  test('a stored tuning id is restored on start', () async {
+    tuningRepository.id = 'drop-d';
+    await controller().start();
+    expect((readState() as Listening).tuning.id, 'drop-d');
+  });
+
+  test('an unknown stored id falls back to standard', () async {
+    tuningRepository.id = 'does-not-exist';
+    await controller().start();
+    expect((readState() as Listening).tuning.id, 'standard');
+  });
+
+  test('stopListening cancels the mic stream and clears the pitch', () async {
+    final notifier = controller();
+    await notifier.start();
+    await feed(110, 2);
+    await notifier.stopListening();
+    expect(input.cancelCount, 1);
+    expect(readState(), isA<Listening>());
+    expect((readState() as Listening).doneIndices, isEmpty);
+  });
+
+  test('start after stopListening resumes listening', () async {
+    final notifier = controller();
+    await notifier.start();
+    await notifier.stopListening();
+    await notifier.start();
+    expect(input.windowsCallCount, 2);
+    await feed(110, 1);
+    expect(readState(), isA<Detected>());
+  });
+
+  group('done tracking', () {
+    test('held in tune for 13 frames marks the string done', () async {
+      await controller().start();
+      await feed(110, 13);
+      expect((readState() as Detected).doneIndices, {1});
+    });
+
+    test('every selection change and stop resets it', () async {
+      final notifier = controller();
+      await notifier.start();
+      await feed(110, 13);
+      expect((readState() as Detected).doneIndices, {1});
+      await notifier.selectTuning(_byId('drop-d'));
+      expect((readState() as Detected).doneIndices, isEmpty);
+
+      await feed(110, 13);
+      await notifier.selectSazSize(SazSize.kisaSap);
+      expect((readState() as Detected).doneIndices, isEmpty);
+
+      await feed(110, 13);
+      await notifier.shiftSaz(1);
+      expect((readState() as Detected).doneIndices, isEmpty);
+
+      await feed(110, 13);
+      await notifier.selectInstrument(Instrument.baglama);
+      expect((readState() as Detected).doneIndices, isEmpty);
+
+      await feed(110, 13);
+      await notifier.stopListening();
+      await notifier.start();
+      await feed(110, 1);
+      expect((readState() as Detected).doneIndices, isEmpty);
+    });
+  });
+}
