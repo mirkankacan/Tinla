@@ -49,13 +49,19 @@ class _FakeMicPermissionRepository implements MicPermissionRepository {
 
 class _FakeDoneFeedback implements DoneFeedback {
   int playCount = 0;
+  int prepareCount = 0;
   Object? failure;
+  Completer<void>? gate;
+
+  @override
+  Future<void> prepare() async => prepareCount++;
 
   @override
   Future<void> play() async {
     playCount++;
     final error = failure;
     if (error != null) throw error;
+    await gate?.future;
   }
 }
 
@@ -67,7 +73,7 @@ void main() {
   late _FakeSazSettingsRepository sazRepository;
   late _FakeMicPermissionRepository permission;
   late _FakeDoneFeedback feedback;
-  late DateTime now;
+  late Duration now;
   late ProviderContainer container;
 
   ProviderContainer newContainer() {
@@ -100,7 +106,7 @@ void main() {
   setUp(() {
     input = FakeAudioInputRepository();
     feedback = _FakeDoneFeedback();
-    now = DateTime(2026, 11, 21, 12);
+    now = Duration.zero;
     tuningRepository = _FakeTuningRepository();
     sazRepository = _FakeSazSettingsRepository();
     permission = _FakeMicPermissionRepository();
@@ -363,7 +369,7 @@ void main() {
         expect(feedback.playCount, 0);
         await feed(110);
         expect(feedback.playCount, 1);
-        now = now.add(const Duration(seconds: 1));
+        now += const Duration(seconds: 1);
         await feed(110, 30);
         expect(feedback.playCount, 1);
       },
@@ -375,7 +381,7 @@ void main() {
       expect(feedback.playCount, 1);
       controller().selectString(1);
       await controller().selectTuning(standardTuning);
-      now = now.add(const Duration(seconds: 1));
+      now += const Duration(seconds: 1);
       await feed(110, 13);
       expect(feedback.playCount, 2);
     });
@@ -392,11 +398,11 @@ void main() {
         final during = readState() as Detected;
         expect(during.frequency, 110);
         expect(during.doneIndices, {1});
-        now = now.add(const Duration(milliseconds: 499));
+        now += const Duration(milliseconds: 499);
         await feed(0, 6);
         expect(readState(), isA<Detected>());
         // The window ends: the stream is trusted again.
-        now = now.add(const Duration(milliseconds: 1));
+        now += const Duration(milliseconds: 1);
         await feed(0, 6);
         expect(readState(), isA<Listening>());
       },
@@ -409,11 +415,38 @@ void main() {
       // reset: no mute change, still inside the window of the first chime
       await feed(82.41, 20);
       expect(feedback.playCount, 1);
-      now = now.add(const Duration(milliseconds: 500));
+      now += const Duration(milliseconds: 500);
       await feed(82.41, 12);
       expect(feedback.playCount, 1);
       await feed(82.41);
       expect(feedback.playCount, 2);
+    });
+
+    test(
+      'a slow first play keeps frames muted until it completes plus cooldown',
+      () async {
+        feedback.gate = Completer<void>();
+        await controller().start();
+        await feed(110, 13);
+        now += const Duration(seconds: 2); // far past the first window
+        await feed(0, 6);
+        expect(readState(), isA<Detected>());
+        feedback.gate!.complete();
+        await pumpEventQueue();
+        now += const Duration(milliseconds: 499);
+        await feed(0, 6);
+        expect(readState(), isA<Detected>());
+        now += const Duration(milliseconds: 1);
+        await feed(0, 6);
+        expect(readState(), isA<Listening>());
+      },
+    );
+
+    test('prepare runs once per start, before any chime', () async {
+      await controller().start();
+      await pumpEventQueue();
+      expect(feedback.prepareCount, 1);
+      expect(feedback.playCount, 0);
     });
 
     test('a new session starts trusting the microphone at once', () async {
@@ -436,7 +469,7 @@ void main() {
       expect(reported, hasLength(1));
       expect(reported.single.exception, isA<StateError>());
       expect((readState() as Detected).doneIndices, {1});
-      now = now.add(const Duration(seconds: 1));
+      now += const Duration(seconds: 1);
       await feed(0, 6);
       expect(readState(), isA<Listening>());
     });

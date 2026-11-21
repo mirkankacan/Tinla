@@ -7,6 +7,9 @@ const doneFeedbackCooldown = Duration(milliseconds: 150);
 
 /// Tells the player that a string just became done.
 abstract interface class DoneFeedback {
+  /// Loads the sound ahead of the first [play] so the chime starts at once.
+  Future<void> prepare();
+
   /// Plays the chime and a short haptic pulse.
   Future<void> play();
 }

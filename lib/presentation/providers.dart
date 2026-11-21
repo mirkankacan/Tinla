@@ -84,8 +84,12 @@ final doneFeedbackProvider = Provider<DoneFeedback>((ref) {
   return feedback;
 });
 
-/// The time source of the tuner; tests replace it with a controllable one.
-final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+/// Monotonic time since the app started; a wall-clock jump cannot move it.
+/// Tests replace it with a controllable one.
+final clockProvider = Provider<Duration Function()>((ref) {
+  final stopwatch = Stopwatch()..start();
+  return () => stopwatch.elapsed;
+});
 
 /// How long microphone frames are ignored after a done chime starts.
 final feedbackMuteProvider = Provider<Duration>(

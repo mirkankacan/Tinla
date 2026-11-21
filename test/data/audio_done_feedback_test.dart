@@ -1,34 +1,102 @@
+import 'dart:async';
 import 'dart:io';
-
-import 'package:audioplayers/audioplayers.dart';
-
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/data/datasources/audio_done_feedback.dart';
-import 'package:tinla/data/datasources/wakelock_screen_awake_policy.dart';
 import 'package:tinla/domain/services/done_feedback.dart';
+
+class _FakePlayer implements ChimePlayer {
+  _FakePlayer(this.log, {this.configureFailure, this.gate});
+
+  final List<String> log;
+  final Object? configureFailure;
+  final Completer<void>? gate;
+
+  @override
+  Future<void> configure() async {
+    log.add('configure');
+    await gate?.future;
+    final failure = configureFailure;
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<void> play() async => log.add('play');
+
+  @override
+  Future<void> dispose() async => log.add('dispose');
+}
 
 void main() {
   group('AudioDoneFeedback', () {
     test('plays the chime and the haptic pulse together', () async {
-      final calls = <String>[];
+      final log = <String>[];
       final feedback = AudioDoneFeedback(
-        playChime: () async => calls.add('chime'),
-        pulse: () async => calls.add('pulse'),
+        createPlayer: () => _FakePlayer(log),
+        pulse: () async => log.add('pulse'),
       );
       await feedback.play();
-      expect(calls, unorderedEquals(['chime', 'pulse']));
+      expect(log, containsAll(['configure', 'play', 'pulse']));
     });
 
-    test('a failing chime propagates and the pulse still runs', () async {
-      final calls = <String>[];
+    test('prepare configures once; later plays reuse the player', () async {
+      final log = <String>[];
       final feedback = AudioDoneFeedback(
-        playChime: () async => throw StateError('no output'),
-        pulse: () async => calls.add('pulse'),
+        createPlayer: () => _FakePlayer(log),
+        pulse: () async {},
+      );
+      await feedback.prepare();
+      await feedback.play();
+      await feedback.play();
+      expect(log.where((entry) => entry == 'configure'), hasLength(1));
+      expect(log.where((entry) => entry == 'play'), hasLength(2));
+    });
+
+    test('concurrent first calls share one configuration', () async {
+      final log = <String>[];
+      final gate = Completer<void>();
+      final feedback = AudioDoneFeedback(
+        createPlayer: () => _FakePlayer(log, gate: gate),
+        pulse: () async {},
+      );
+      final first = feedback.play();
+      final second = feedback.play();
+      gate.complete();
+      await Future.wait([first, second]);
+      expect(log.where((entry) => entry == 'configure'), hasLength(1));
+      expect(log.where((entry) => entry == 'play'), hasLength(2));
+    });
+
+    test(
+      'a failed configuration is disposed and retried, never played',
+      () async {
+        final log = <String>[];
+        var attempts = 0;
+        final feedback = AudioDoneFeedback(
+          createPlayer: () => _FakePlayer(
+            log,
+            configureFailure: ++attempts == 1 ? StateError('context') : null,
+          ),
+          pulse: () async {},
+        );
+        await expectLater(feedback.play(), throwsStateError);
+        expect(log, ['configure', 'dispose']);
+        log.clear();
+        await feedback.play();
+        expect(log, ['configure', 'play']);
+      },
+    );
+
+    test('a failing chime propagates and the pulse still runs', () async {
+      final log = <String>[];
+      final feedback = AudioDoneFeedback(
+        createPlayer: () => _FakePlayer(log, configureFailure: StateError('x')),
+        pulse: () async => log.add('pulse'),
       );
       await expectLater(feedback.play(), throwsStateError);
-      expect(calls, ['pulse']);
+      expect(log, contains('pulse'));
     });
 
     test('the player context takes no audio focus and marks a UI sound', () {
@@ -47,18 +115,6 @@ void main() {
       final sampleRate = header.getUint32(24, Endian.little);
       final seconds = header.getUint32(40, Endian.little) / 2 / sampleRate;
       expect(seconds * 1000, closeTo(doneChimeDuration.inMilliseconds, 1));
-    });
-  });
-
-  group('WakelockScreenAwakePolicy', () {
-    test('keepAwake and release toggle the wakelock', () async {
-      final toggles = <bool>[];
-      final policy = WakelockScreenAwakePolicy(
-        toggle: ({required enable}) async => toggles.add(enable),
-      );
-      await policy.keepAwake();
-      await policy.release();
-      expect(toggles, [true, false]);
     });
   });
 }

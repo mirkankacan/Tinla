@@ -11,7 +11,8 @@ const doneChimeAsset = 'sounds/done_chime.wav';
 /// The tuner records while the chime plays, so the player must not request
 /// audio focus: focus would make the system pause or duck other audio, and
 /// can end the recording of an app that has not asked for it. The usage and
-/// content types mark it as a short UI sound.
+/// content types mark it as a short UI sound. Android only; iOS is out of
+/// scope for this app.
 final doneChimeAudioContext = AudioContext(
   android: AudioContextAndroid(
     audioFocus: AndroidAudioFocus.none,
@@ -20,34 +21,80 @@ final doneChimeAudioContext = AudioContext(
   ),
 );
 
+/// One configured sound that can be played repeatedly.
+abstract interface class ChimePlayer {
+  /// Sets the audio context and loads the chime; must finish before [play].
+  Future<void> configure();
+
+  /// Plays the chime from the start.
+  Future<void> play();
+
+  /// Releases the native resources.
+  Future<void> dispose();
+}
+
+/// [ChimePlayer] backed by `audioplayers` in low-latency mode.
+class AudioplayersChimePlayer implements ChimePlayer {
+  final AudioPlayer _player = AudioPlayer();
+
+  @override
+  Future<void> configure() async {
+    await _player.setAudioContext(doneChimeAudioContext);
+    await _player.setPlayerMode(PlayerMode.lowLatency);
+    await _player.setSource(AssetSource(doneChimeAsset));
+  }
+
+  @override
+  Future<void> play() => _player.resume();
+
+  @override
+  Future<void> dispose() => _player.dispose();
+}
+
 /// [DoneFeedback] that plays a bundled chime and a haptic pulse together.
 ///
 /// A failure in either part propagates to the caller; the other part still
-/// runs.
+/// runs. The player is created, configured and loaded once; it is only kept
+/// after configuration succeeded, so a failed setup is retried and never
+/// plays with the default (audio-focus taking) context.
 class AudioDoneFeedback implements DoneFeedback {
   AudioDoneFeedback({
-    this._playChime,
+    ChimePlayer Function()? createPlayer,
     Future<void> Function()? pulse,
-  }) : _pulse = pulse ?? HapticFeedback.mediumImpact;
+  }) : _createPlayer = createPlayer ?? AudioplayersChimePlayer.new,
+       _pulse = pulse ?? HapticFeedback.mediumImpact;
 
-  final Future<void> Function()? _playChime;
+  final ChimePlayer Function() _createPlayer;
   final Future<void> Function() _pulse;
-  AudioPlayer? _player;
+  Future<ChimePlayer>? _ready;
 
   @override
-  Future<void> play() => Future.wait([_pulse(), (_playChime ?? _playAsset)()]);
+  Future<void> prepare() => _player();
 
-  Future<void> _playAsset() async {
-    var player = _player;
-    if (player == null) {
-      player = AudioPlayer();
-      _player = player;
-      await player.setAudioContext(doneChimeAudioContext);
-      await player.setPlayerMode(PlayerMode.lowLatency);
+  @override
+  Future<void> play() => Future.wait([_pulse(), _playChime()]);
+
+  Future<void> _playChime() async => (await _player()).play();
+
+  /// Shared by concurrent callers; cleared again when setup fails.
+  Future<ChimePlayer> _player() => _ready ??= _configure();
+
+  Future<ChimePlayer> _configure() async {
+    final player = _createPlayer();
+    try {
+      await player.configure();
+    } catch (_) {
+      _ready = null;
+      await player.dispose();
+      rethrow;
     }
-    await player.play(AssetSource(doneChimeAsset));
+    return player;
   }
 
   /// Releases the native player.
-  Future<void> dispose() async => _player?.dispose();
+  Future<void> dispose() async {
+    final ready = _ready;
+    _ready = null;
+    if (ready != null) await (await ready).dispose();
+  }
 }
