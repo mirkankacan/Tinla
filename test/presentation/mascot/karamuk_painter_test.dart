@@ -7,6 +7,7 @@ import 'package:tinla/presentation/mascot/mascot_pose.dart';
 
 const _size = Size(68, 60);
 const _pupilColour = 0xFF07090B;
+const _eyeOutlineColour = 0xFF05080B;
 const _tailTuftColour = 0xFF0B0F14;
 const _tipWhite = 0xFFFFFDF7;
 
@@ -26,6 +27,31 @@ Iterable<Rect> _pupilOvals(List<Invocation> calls) => [
     if (call.memberName == #drawOval && _colourOf(call) == _pupilColour)
       call.positionalArguments.first as Rect,
 ];
+
+bool _rotated(List<Invocation> calls, double degrees) => calls.any(
+  (call) =>
+      call.memberName == #rotate &&
+      ((call.positionalArguments.first as double) - degrees * math.pi / 180)
+              .abs() <
+          1e-9,
+);
+
+bool _translated(List<Invocation> calls, double dx, double dy) => calls.any(
+  (call) =>
+      call.memberName == #translate &&
+      call.positionalArguments.length == 2 &&
+      (call.positionalArguments.first as double) == dx &&
+      (call.positionalArguments.last as double) == dy,
+);
+
+bool _scaled(List<Invocation> calls, double sx, [double? sy]) => calls.any(
+  (call) =>
+      call.memberName == #scale &&
+      ((call.positionalArguments.first as double) - sx).abs() < 1e-9 &&
+      (sy == null ||
+          (call.positionalArguments.length == 2 &&
+              ((call.positionalArguments.last as double) - sy).abs() < 1e-9)),
+);
 
 int _count(List<Invocation> calls, Symbol member) =>
     calls.where((call) => call.memberName == member).length;
@@ -187,38 +213,30 @@ void main() {
   });
 
   group('pose parameters reach the canvas', () {
-    bool rotated(List<Invocation> calls, double degrees) => calls.any(
-      (call) =>
-          call.memberName == #rotate &&
-          ((call.positionalArguments.first as double) - degrees * math.pi / 180)
-                  .abs() <
-              1e-9,
-    );
-
     test('headTilt rotates the head about its pivot', () {
-      expect(rotated(_record(MascotPose.idle), 6), isFalse);
+      expect(_rotated(_record(MascotPose.idle), 6), isFalse);
       expect(
-        rotated(_record(MascotPose.idle.copyWith(headTilt: 6)), 6),
+        _rotated(_record(MascotPose.idle.copyWith(headTilt: 6)), 6),
         isTrue,
       );
     });
 
     test('tailWag rotates the tail', () {
-      expect(rotated(_record(MascotPose.idle), -12), isFalse);
+      expect(_rotated(_record(MascotPose.idle), -12), isFalse);
       expect(
-        rotated(_record(MascotPose.idle.copyWith(tailWag: -12)), -12),
+        _rotated(_record(MascotPose.idle.copyWith(tailWag: -12)), -12),
         isTrue,
       );
     });
 
     test('earTwitch rotates the left and the right ear', () {
-      expect(rotated(_record(MascotPose.idle), -11), isFalse);
+      expect(_rotated(_record(MascotPose.idle), -11), isFalse);
       expect(
-        rotated(_record(MascotPose.idle.copyWith(earTwitchLeft: -11)), -11),
+        _rotated(_record(MascotPose.idle.copyWith(earTwitchLeft: -11)), -11),
         isTrue,
       );
       expect(
-        rotated(_record(MascotPose.idle.copyWith(earTwitchRight: 7)), 7),
+        _rotated(_record(MascotPose.idle.copyWith(earTwitchRight: 7)), 7),
         isTrue,
       );
     });
@@ -233,59 +251,136 @@ void main() {
       expect(shut.upperLid, shut.lowerLid);
       expect(shut.closed, isFalse, reason: 'a blink is not the happy arc');
     });
+  });
 
-    test('happy arches the lids and opens the mouth', () {
-      final calm = MascotEyeGeometry.of(MascotPose.idle, left: true);
-      final happy = MascotEyeGeometry.of(MascotPose.done, left: true);
-      expect(happy.upperLidControl, lessThan(calm.upperLidControl));
-      expect(happy.glossScale, closeTo(1.45, 1e-9));
-      // The open mouth is clipped to its own shape: one more clip.
-      expect(
-        _count(_record(MascotPose.done), #clipPath),
-        _count(_record(MascotPose.idle), #clipPath) + 1,
-      );
+  group('done: the slow blink held', () {
+    test('lids nearly closed with a sliver of green, pupils softened', () {
+      for (final left in [true, false]) {
+        final eye = MascotEyeGeometry.of(MascotPose.done, left: left);
+        expect(eye.upperLid, 0);
+        expect(eye.upperLidControl, 5);
+        expect(eye.lowerLid, 6);
+        expect(eye.lowerLidControl, 8);
+        expect(eye.pupilRadiusX, 6);
+        expect(eye.pupilRadiusY, 9);
+        expect(eye.closed, isFalse, reason: 'a sliver of the iris shows');
+        expect(eye.outlineWidth, 2);
+      }
     });
 
-    test('celebrate draws closed arcs, the wide mouth and the raised paw', () {
-      final calls = _record(MascotPose.celebration);
-      final arcs = calls.where(
+    test('half way through the lead-in the lids are half lidded', () {
+      final eye = MascotEyeGeometry.of(
+        MascotPose.idle.copyWith(slowBlink: 0.5),
+        left: true,
+      );
+      expect(eye.upperLid, -3);
+      expect(eye.upperLidControl, 2);
+      expect(eye.lowerLid, 11);
+      expect(eye.lowerLidControl, 9);
+      expect(eye.pupilRadiusX, closeTo(5.2, 1e-9));
+      expect(eye.pupilRadiusY, closeTo(10, 1e-9));
+    });
+
+    test('the lids sit between idle and half lidded on the way in', () {
+      final idle = MascotEyeGeometry.of(MascotPose.idle, left: true);
+      final quarter = MascotEyeGeometry.of(
+        MascotPose.idle.copyWith(slowBlink: 0.25),
+        left: true,
+      );
+      final half = MascotEyeGeometry.of(
+        MascotPose.idle.copyWith(slowBlink: 0.5),
+        left: true,
+      );
+      expect(quarter.upperLid, inExclusiveRange(idle.upperLid, half.upperLid));
+    });
+
+    test('the mouth stays the idle one', () {
+      final idle = _record(MascotPose.idle);
+      final done = _record(MascotPose.done);
+      expect(_count(done, #clipPath), _count(idle, #clipPath));
+      expect(_count(done, #drawOval), _count(idle, #drawOval));
+    });
+
+    test('ears and whiskers lean forward, the tail and head follow', () {
+      final done = _record(MascotPose.done);
+      expect(_rotated(done, 3), isTrue, reason: 'left ear');
+      expect(_rotated(done, -3), isTrue, reason: 'right ear');
+      expect(_rotated(done, 5), isTrue, reason: 'left whiskers');
+      expect(_rotated(done, 8), isTrue, reason: 'tail');
+      expect(_rotated(done, -2), isTrue, reason: 'head');
+      expect(_translated(done, -2, 2), isTrue, reason: 'head offset');
+      expect(_scaled(done, 0.94, 1.05), isTrue, reason: 'ears');
+      expect(_scaled(done, 1.01), isTrue, reason: 'body');
+    });
+  });
+
+  group('celebration: the purr frame', () {
+    test('the eyes are closed with a thin sagging outline', () {
+      for (final left in [true, false]) {
+        final eye = MascotEyeGeometry.of(MascotPose.celebration, left: left);
+        expect(eye.closed, isTrue);
+        expect(eye.upperLid, 1);
+        expect(eye.upperLidControl, 7);
+        expect(eye.lowerLid, 1);
+        expect(eye.lowerLidControl, 7);
+        expect(eye.outlineWidth, closeTo(1.2, 1e-9));
+      }
+      final outlines = _record(MascotPose.celebration).where(
         (call) =>
             call.memberName == #drawPath &&
-            (call.positionalArguments.last as Paint).strokeWidth == 6,
+            _colourOf(call) == _eyeOutlineColour &&
+            ((call.positionalArguments.last as Paint).strokeWidth - 1.2).abs() <
+                1e-6,
       );
-      expect(arcs, hasLength(2), reason: 'one closed arc per eye');
+      expect(outlines, hasLength(2), reason: 'one thin outline per eye');
+    });
+
+    test('a closed eye draws no iris, pupil or catchlight', () {
+      expect(_pupilOvals(_record(MascotPose.celebration)), isEmpty);
       expect(
-        MascotEyeGeometry.of(MascotPose.celebration, left: true).closed,
-        isTrue,
-      );
-      // No eye clips (closed arcs), one mouth clip (the wide open mouth).
-      expect(
-        _count(calls, #clipPath),
-        _count(_record(MascotPose.idle), #clipPath) - 2 + 1,
-      );
-      // Half way up the paw has risen half of its 50 unit travel.
-      expect(
-        _record(MascotPose.idle.copyWith(celebrate: 0.5)).any(
-          (call) =>
-              call.memberName == #translate &&
-              call.positionalArguments.length == 2 &&
-              call.positionalArguments.first == 0 &&
-              call.positionalArguments.last == 25,
-        ),
-        isTrue,
+        _count(_record(MascotPose.celebration), #drawOval),
+        lessThan(_count(_record(MascotPose.idle), #drawOval) - 8),
       );
     });
 
-    test('the raised paw replaces the resting right paw', () {
-      final resting = _count(
-        _record(MascotPose.idle.copyWith(celebrate: 0.4)),
-        #drawOval,
+    test('the mouth stays the idle one, nothing is raised', () {
+      final calls = _record(MascotPose.celebration);
+      final idle = _record(MascotPose.idle);
+      // Two eye clips less (the almond clip stays), no mouth clip added.
+      expect(_count(calls, #clipPath), _count(idle, #clipPath));
+      final raised = _record(MascotPose.idle.copyWith(pawLiftLeft: 7));
+      expect(_translated(raised, 0, -7), isTrue);
+      expect(_translated(idle, 0, -7), isFalse);
+    });
+
+    test('chest in, left paw kneads, head and tail at the frame', () {
+      final calls = _record(MascotPose.celebration);
+      expect(_scaled(calls, 1.025), isTrue, reason: 'body');
+      expect(_translated(calls, 0, -7), isTrue, reason: 'left paw');
+      expect(_translated(calls, -4, 3), isTrue, reason: 'head');
+      expect(_rotated(calls, -4), isTrue, reason: 'head tilt');
+      expect(_rotated(calls, 5), isTrue, reason: 'tail');
+      expect(_rotated(calls, 4), isTrue, reason: 'ears');
+      expect(_rotated(calls, 6), isTrue, reason: 'whiskers');
+    });
+
+    test('the right paw lifts on its own', () {
+      final calls = _record(
+        MascotPose.celebration.copyWith(pawLiftLeft: 0, pawLiftRight: 7),
       );
-      final raised = _count(
-        _record(MascotPose.idle.copyWith(celebrate: 0.6)),
-        #drawOval,
+      expect(_translated(calls, 0, -7), isTrue);
+      expect(
+        _count(calls, #drawOval),
+        _count(_record(MascotPose.celebration), #drawOval),
       );
-      expect(raised, isNot(resting));
+    });
+  });
+
+  group('view', () {
+    test('the calm view is wide enough for the tail tip and head bumps', () {
+      expect(mascotCalmView, const Rect.fromLTWH(14, 4, 256, 222));
+      expect(mascotViewFor(0), mascotCalmView);
+      expect(mascotViewFor(1), mascotLooseView);
     });
   });
 

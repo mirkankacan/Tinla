@@ -6,206 +6,1280 @@ import 'mascot_art_types.dart';
 
 /// The 20 gradients of the mascot art (flat colour stops, no blur or filter).
 const List<ArtGradient> mascotGradients = [
-  ArtGradient.radial('gFur', objectBoundingBox: false, cx: 92.0, cy: 84.0, r: 140.0, fx: 88.0, fy: 78.0, stops: [(0.0, 0xFF46556A), (0.28, 0xFF2A3644), (0.6, 0xFF151C25), (1.0, 0xFF080B0F)]),
-  ArtGradient.radial('gFurBody', objectBoundingBox: false, cx: 86.0, cy: 186.0, r: 130.0, fx: 86.0, fy: 186.0, stops: [(0.0, 0xFF2C3846), (0.55, 0xFF141B23), (1.0, 0xFF07090C)]),
-  ArtGradient.linear('gEarL', objectBoundingBox: false, x1: 40.0, y1: 30.0, x2: 110.0, y2: 90.0, stops: [(0.0, 0xFF3C4A5C), (0.5, 0xFF1D2631), (1.0, 0xFF0D1218)]),
-  ArtGradient.linear('gEarR', objectBoundingBox: false, x1: 170.0, y1: 40.0, x2: 196.0, y2: 100.0, stops: [(0.0, 0xFF232D39), (0.55, 0xFF121820), (1.0, 0xFF080B0F)]),
-  ArtGradient.linear('gEarIn', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0xFF1A1216), (0.6, 0xFF3A2830), (1.0, 0xFF5A4048)]),
-  ArtGradient.radial('gWhite', objectBoundingBox: false, cx: 108.0, cy: 136.0, r: 66.0, fx: 108.0, fy: 136.0, stops: [(0.0, 0xFFFFFDF7), (0.55, 0xFFF0EADC), (1.0, 0xFFC2BAAA)]),
-  ArtGradient.radial('gPaw', objectBoundingBox: true, cx: 0.38, cy: 0.3, r: 0.8, fx: 0.38, fy: 0.3, stops: [(0.0, 0xFFFFFDF7), (0.6, 0xFFEAE3D3), (1.0, 0xFFB7AE9D)]),
-  ArtGradient.radial('gIris', objectBoundingBox: true, cx: 0.42, cy: 0.62, r: 0.72, fx: 0.42, fy: 0.62, stops: [(0.0, 0xFFE2E65A), (0.55, 0xFFA9BF2B), (1.0, 0xFF5C7414)]),
-  ArtGradient.linear('gLidShade', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0x9E0A0D05), (0.5, 0x000A0D05)]),
-  ArtGradient.linear('gNose', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0xFFF6B8BE), (1.0, 0xFFC9737E)]),
-  ArtGradient.linear('gNoseDark', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0xFF4A3B42), (1.0, 0xFF1A1216)]),
-  ArtGradient.radial('gTongue', objectBoundingBox: true, cx: 0.5, cy: 0.3, r: 0.8, fx: 0.5, fy: 0.3, stops: [(0.0, 0xFFF08A94), (1.0, 0xFFB8505C)]),
-  ArtGradient.radial('gHl', objectBoundingBox: true, cx: 0.5, cy: 0.5, r: 0.5, fx: 0.5, fy: 0.5, stops: [(0.0, 0x4CC9D9EA), (1.0, 0x00C9D9EA)]),
-  ArtGradient.radial('gHlW', objectBoundingBox: true, cx: 0.5, cy: 0.5, r: 0.5, fx: 0.5, fy: 0.5, stops: [(0.0, 0x8CFFFFFF), (1.0, 0x00FFFFFF)]),
-  ArtGradient.radial('gShadow', objectBoundingBox: true, cx: 0.5, cy: 0.5, r: 0.5, fx: 0.5, fy: 0.5, stops: [(0.0, 0x99000000), (0.6, 0x40000000), (1.0, 0x00000000)]),
-  ArtGradient.linear('gRim', objectBoundingBox: false, x1: 36.0, y1: 110.0, x2: 150.0, y2: 52.0, stops: [(0.0, 0xCCB7CCE2), (0.55, 0x59B7CCE2), (1.0, 0x00B7CCE2)]),
-  ArtGradient.linear('gTail', objectBoundingBox: false, x1: -6.0, y1: 0.0, x2: 34.0, y2: 0.0, stops: [(0.0, 0xFF3C4A5C), (0.5, 0xFF18202A), (1.0, 0xFF090C10)]),
-  ArtGradient.linear('gArm', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 1.0, y2: 0.0, stops: [(0.0, 0xFF34414F), (0.5, 0xFF161D26), (1.0, 0xFF080B0F)]),
-  ArtGradient.linear('gCopperPlate', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0xFF1E2C38), (1.0, 0xFF121C25)]),
-  ArtGradient.linear('gLidBand', objectBoundingBox: true, x1: 0.0, y1: 0.0, x2: 0.0, y2: 1.0, stops: [(0.0, 0xE6020304), (1.0, 0x00020304)]),
+  ArtGradient.radial(
+    'gFur',
+    objectBoundingBox: false,
+    cx: 92.0,
+    cy: 84.0,
+    r: 140.0,
+    fx: 88.0,
+    fy: 78.0,
+    stops: [
+      (0.0, 0xFF46556A),
+      (0.28, 0xFF2A3644),
+      (0.6, 0xFF151C25),
+      (1.0, 0xFF080B0F),
+    ],
+  ),
+  ArtGradient.radial(
+    'gFurBody',
+    objectBoundingBox: false,
+    cx: 86.0,
+    cy: 186.0,
+    r: 130.0,
+    fx: 86.0,
+    fy: 186.0,
+    stops: [(0.0, 0xFF2C3846), (0.55, 0xFF141B23), (1.0, 0xFF07090C)],
+  ),
+  ArtGradient.linear(
+    'gEarL',
+    objectBoundingBox: false,
+    x1: 40.0,
+    y1: 30.0,
+    x2: 110.0,
+    y2: 90.0,
+    stops: [(0.0, 0xFF3C4A5C), (0.5, 0xFF1D2631), (1.0, 0xFF0D1218)],
+  ),
+  ArtGradient.linear(
+    'gEarR',
+    objectBoundingBox: false,
+    x1: 170.0,
+    y1: 40.0,
+    x2: 196.0,
+    y2: 100.0,
+    stops: [(0.0, 0xFF232D39), (0.55, 0xFF121820), (1.0, 0xFF080B0F)],
+  ),
+  ArtGradient.linear(
+    'gEarIn',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0xFF1A1216), (0.6, 0xFF3A2830), (1.0, 0xFF5A4048)],
+  ),
+  ArtGradient.radial(
+    'gWhite',
+    objectBoundingBox: false,
+    cx: 108.0,
+    cy: 136.0,
+    r: 66.0,
+    fx: 108.0,
+    fy: 136.0,
+    stops: [(0.0, 0xFFFFFDF7), (0.55, 0xFFF0EADC), (1.0, 0xFFC2BAAA)],
+  ),
+  ArtGradient.radial(
+    'gPaw',
+    objectBoundingBox: true,
+    cx: 0.38,
+    cy: 0.3,
+    r: 0.8,
+    fx: 0.38,
+    fy: 0.3,
+    stops: [(0.0, 0xFFFFFDF7), (0.6, 0xFFEAE3D3), (1.0, 0xFFB7AE9D)],
+  ),
+  ArtGradient.radial(
+    'gIris',
+    objectBoundingBox: true,
+    cx: 0.42,
+    cy: 0.62,
+    r: 0.72,
+    fx: 0.42,
+    fy: 0.62,
+    stops: [(0.0, 0xFFE2E65A), (0.55, 0xFFA9BF2B), (1.0, 0xFF5C7414)],
+  ),
+  ArtGradient.linear(
+    'gLidShade',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0x9E0A0D05), (0.5, 0x000A0D05)],
+  ),
+  ArtGradient.linear(
+    'gNose',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0xFFF6B8BE), (1.0, 0xFFC9737E)],
+  ),
+  ArtGradient.linear(
+    'gNoseDark',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0xFF4A3B42), (1.0, 0xFF1A1216)],
+  ),
+  ArtGradient.radial(
+    'gTongue',
+    objectBoundingBox: true,
+    cx: 0.5,
+    cy: 0.3,
+    r: 0.8,
+    fx: 0.5,
+    fy: 0.3,
+    stops: [(0.0, 0xFFF08A94), (1.0, 0xFFB8505C)],
+  ),
+  ArtGradient.radial(
+    'gHl',
+    objectBoundingBox: true,
+    cx: 0.5,
+    cy: 0.5,
+    r: 0.5,
+    fx: 0.5,
+    fy: 0.5,
+    stops: [(0.0, 0x4CC9D9EA), (1.0, 0x00C9D9EA)],
+  ),
+  ArtGradient.radial(
+    'gHlW',
+    objectBoundingBox: true,
+    cx: 0.5,
+    cy: 0.5,
+    r: 0.5,
+    fx: 0.5,
+    fy: 0.5,
+    stops: [(0.0, 0x8CFFFFFF), (1.0, 0x00FFFFFF)],
+  ),
+  ArtGradient.radial(
+    'gShadow',
+    objectBoundingBox: true,
+    cx: 0.5,
+    cy: 0.5,
+    r: 0.5,
+    fx: 0.5,
+    fy: 0.5,
+    stops: [(0.0, 0x99000000), (0.6, 0x40000000), (1.0, 0x00000000)],
+  ),
+  ArtGradient.linear(
+    'gRim',
+    objectBoundingBox: false,
+    x1: 36.0,
+    y1: 110.0,
+    x2: 150.0,
+    y2: 52.0,
+    stops: [(0.0, 0xCCB7CCE2), (0.55, 0x59B7CCE2), (1.0, 0x00B7CCE2)],
+  ),
+  ArtGradient.linear(
+    'gTail',
+    objectBoundingBox: false,
+    x1: -6.0,
+    y1: 0.0,
+    x2: 34.0,
+    y2: 0.0,
+    stops: [(0.0, 0xFF3C4A5C), (0.5, 0xFF18202A), (1.0, 0xFF090C10)],
+  ),
+  ArtGradient.linear(
+    'gArm',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 1.0,
+    y2: 0.0,
+    stops: [(0.0, 0xFF34414F), (0.5, 0xFF161D26), (1.0, 0xFF080B0F)],
+  ),
+  ArtGradient.linear(
+    'gCopperPlate',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0xFF1E2C38), (1.0, 0xFF121C25)],
+  ),
+  ArtGradient.linear(
+    'gLidBand',
+    objectBoundingBox: true,
+    x1: 0.0,
+    y1: 0.0,
+    x2: 0.0,
+    y2: 1.0,
+    stops: [(0.0, 0xE6020304), (1.0, 0x00020304)],
+  ),
 ];
 
 /// The tail, idle (puff 0) morphing into the puffed one (puff 1), slice by slice.
 const List<ArtMorph> mascotTail = [
-  ArtMorph(ArtShape.path('M61.9 249.0L59.2 248.9L56.2 248.7L53.5 248.5L50.5 248.1L47.8 247.6L44.9 247.0L42.0 246.3L39.1 245.4L36.5 244.5L33.7 243.4L30.9 242.2L28.2 240.8L25.5 239.4L23.0 237.7L20.5 236.0L18.1 234.1L15.8 232.2L13.6 230.1L11.5 227.9L9.6 225.6L7.7 223.3L6.0 220.8L4.4 218.3L3.0 215.7L1.6 213.1L0.4 210.4L-0.6 207.8L-1.6 205.1L-2.4 202.3L-3.2 199.5L-3.8 196.6L-4.3 193.8L-4.7 190.9L-5.0 188.0L-5.2 185.2L-5.3 182.3L-5.3 179.6L-5.1 176.8L-4.9 174.0L-4.6 171.1L-4.3 168.5L-3.8 165.7L-3.3 162.9L-2.7 160.4L-2.1 157.9L-1.6 155.4L-0.9 152.9L-0.3 150.5L0.3 148.0L0.9 145.6L1.5 143.2L2.2 140.7L2.8 138.3L3.4 135.9L4.0 133.6L4.5 131.2L5.1 128.8L5.6 126.4L6.1 124.1L6.6 121.7L7.1 119.4L7.5 117.0L7.9 114.7L8.3 112.3L8.6 110.0L8.9 107.6L9.1 105.3L9.3 102.9L9.5 100.6L9.6 98.2L9.7 95.9L9.7 93.6L9.6 91.3L9.6 88.9L9.4 86.6L9.3 84.3L9.0 82.0L8.8 79.7L8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7L24.4 77.3L24.8 80.0L25.1 82.6L25.4 85.3L25.7 88.0L25.8 90.6L26.0 93.3L26.0 96.0L26.0 98.7L26.0 101.3L25.9 104.0L25.7 106.6L25.6 109.3L25.3 111.9L25.0 114.5L24.7 117.1L24.4 119.7L24.0 122.3L23.6 124.8L23.1 127.4L22.7 129.9L22.2 132.5L21.7 135.0L21.2 137.5L20.6 140.0L20.1 142.4L19.5 144.9L19.0 147.3L18.4 149.8L17.9 152.2L17.4 154.6L16.9 157.0L16.4 159.4L15.9 161.8L15.4 164.2L15.0 166.6L14.6 168.7L14.3 170.9L14.1 173.2L13.9 175.4L13.8 177.5L13.8 179.7L13.9 182.0L14.0 184.1L14.2 186.2L14.5 188.3L14.9 190.4L15.3 192.5L15.8 194.5L16.4 196.5L17.1 198.5L17.8 200.4L18.7 202.5L19.6 204.3L20.6 206.1L21.7 207.8L22.8 209.5L24.0 211.1L25.3 212.6L26.7 214.1L28.1 215.5L29.6 216.8L31.1 218.0L32.7 219.2L34.4 220.2L36.1 221.2L37.8 222.1L39.6 223.0L41.4 223.7L43.3 224.4L45.5 225.0L47.4 225.5L49.3 225.9L51.3 226.3L53.5 226.6L55.5 226.8L57.8 226.9L59.8 227.0L62.1 227.0Z', fill: 0xFF07090C), ArtShape.path('M61.8 255.0L59.0 254.9L55.8 254.8L52.9 254.5L49.7 254.1L46.8 253.6L43.6 253.0L40.4 252.2L37.2 251.3L34.5 250.4L31.4 249.2L28.3 247.9L25.3 246.4L22.4 244.8L19.5 243.0L16.8 241.1L14.1 239.1L11.6 236.9L9.2 234.6L6.8 232.2L4.7 229.7L2.6 227.1L0.7 224.4L-1.1 221.6L-2.7 218.8L-4.2 215.9L-5.6 212.9L-6.6 210.3L-7.7 207.3L-8.7 204.2L-9.5 201.1L-10.2 198.0L-10.8 194.9L-11.3 191.8L-11.6 188.7L-11.8 185.6L-12.0 182.4L-12.0 179.6L-11.9 176.5L-11.7 173.4L-11.4 170.4L-11.0 167.6L-10.5 164.6L-10.0 161.6L-9.4 159.0L-8.9 156.5L-8.3 153.9L-7.7 151.4L-7.1 148.9L-6.5 146.4L-5.9 144.0L-5.3 141.5L-4.7 139.1L-4.1 136.7L-3.5 134.3L-2.9 132.0L-2.4 129.7L-1.9 127.3L-1.3 125.0L-0.9 122.7L-0.4 120.4L0.0 118.1L0.4 115.9L0.8 113.6L1.1 111.4L1.4 109.1L1.6 106.9L1.9 104.7L2.0 102.5L2.2 100.3L2.2 98.1L2.3 95.9L2.3 93.7L2.2 91.5L2.2 89.4L2.0 87.2L1.8 85.1L1.6 83.0L1.4 80.9L1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5L31.8 76.2L32.2 79.0L32.6 81.8L32.9 84.7L33.1 87.5L33.2 90.4L33.3 93.2L33.4 96.0L33.4 98.8L33.3 101.6L33.2 104.4L33.0 107.2L32.8 110.0L32.5 112.7L32.2 115.4L31.9 118.1L31.5 120.8L31.1 123.5L30.6 126.1L30.1 128.8L29.6 131.4L29.1 133.9L28.6 136.5L28.0 139.0L27.5 141.6L26.9 144.1L26.3 146.5L25.8 149.0L25.2 151.4L24.7 153.8L24.1 156.2L23.6 158.6L23.1 160.9L22.6 163.2L22.1 165.6L21.7 167.9L21.3 169.8L21.0 171.8L20.8 173.9L20.6 175.9L20.6 177.8L20.5 179.7L20.6 181.9L20.7 183.7L20.8 185.6L21.1 187.4L21.4 189.3L21.7 191.1L22.2 192.8L22.7 194.6L23.2 196.3L23.8 197.9L24.7 199.9L25.5 201.5L26.3 203.0L27.2 204.5L28.2 205.9L29.2 207.3L30.3 208.6L31.4 209.8L32.6 211.0L33.8 212.1L35.1 213.1L36.4 214.1L37.8 215.0L39.2 215.8L40.7 216.6L42.2 217.3L43.7 218.0L45.3 218.5L47.3 219.2L48.9 219.6L50.6 220.0L52.3 220.3L54.4 220.6L56.1 220.8L58.2 220.9L60.0 221.0L62.2 221.0Z', fill: 0xFF07090C)),
-  ArtMorph(ArtShape.oval(62.0, 238.0, 11.0, 11.0, fill: 0xFF07090C), ArtShape.oval(62.0, 238.0, 17.0, 17.0, fill: 0xFF07090C)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF07090C), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF07090C)),
-  ArtMorph(ArtShape.path('M61.9 246.7L59.2 246.6L56.4 246.4L53.7 246.2L50.8 245.8L48.2 245.3L45.4 244.8L42.5 244.1L39.8 243.2L37.2 242.4L34.5 241.3L31.8 240.1L29.2 238.8L26.7 237.4L24.2 235.8L21.8 234.2L19.5 232.4L17.3 230.5L15.2 228.5L13.2 226.4L11.3 224.2L9.5 221.9L7.9 219.6L6.3 217.1L4.9 214.6L3.6 212.1L2.4 209.5L1.4 207.0L0.5 204.3L-0.4 201.6L-1.1 198.9L-1.7 196.2L-2.2 193.4L-2.6 190.6L-2.9 187.8L-3.0 185.1L-3.1 182.3L-3.1 179.6L-3.0 176.9L-2.8 174.1L-2.5 171.4L-2.2 168.8L-1.7 166.0L-1.2 163.3L-0.7 160.9L-0.1 158.4L0.5 155.9L1.1 153.4L1.7 150.9L2.3 148.5L2.9 146.1L3.5 143.6L4.1 141.2L4.8 138.8L5.4 136.4L5.9 134.0L6.5 131.6L7.1 129.2L7.6 126.8L8.1 124.5L8.6 122.1L9.1 119.7L9.5 117.3L9.9 114.9L10.2 112.6L10.6 110.2L10.8 107.8L11.1 105.4L11.3 103.0L11.4 100.7L11.5 98.3L11.6 95.9L11.6 93.6L11.6 91.2L11.5 88.8L11.4 86.5L11.2 84.1L10.9 81.8L10.7 79.4L10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8L24.1 77.4L24.5 80.0L24.8 82.7L25.1 85.3L25.3 88.0L25.5 90.7L25.6 93.3L25.7 96.0L25.7 98.7L25.6 101.3L25.5 104.0L25.4 106.6L25.2 109.2L24.9 111.8L24.7 114.5L24.3 117.0L24.0 119.6L23.6 122.2L23.2 124.8L22.7 127.3L22.3 129.8L21.8 132.4L21.3 134.9L20.7 137.4L20.2 139.9L19.6 142.3L19.1 144.8L18.5 147.2L18.0 149.7L17.4 152.1L16.9 154.5L16.4 156.9L15.9 159.3L15.4 161.7L14.9 164.1L14.5 166.5L14.1 168.7L13.8 170.8L13.5 173.1L13.4 175.3L13.3 177.5L13.3 179.7L13.3 182.0L13.5 184.1L13.7 186.3L13.9 188.4L14.3 190.5L14.7 192.6L15.3 194.6L15.8 196.7L16.5 198.7L17.3 200.6L18.2 202.7L19.1 204.6L20.1 206.4L21.2 208.1L22.3 209.8L23.5 211.5L24.8 213.0L26.2 214.5L27.7 215.9L29.2 217.3L30.7 218.5L32.3 219.7L34.0 220.8L35.7 221.8L37.5 222.7L39.3 223.6L41.2 224.3L43.1 225.0L45.2 225.7L47.2 226.2L49.2 226.6L51.2 227.0L53.4 227.3L55.5 227.5L57.8 227.7L59.8 227.7L62.1 227.7Z', fill: 0xFF1B2430), ArtShape.path('M61.9 251.8L59.1 251.8L56.0 251.6L53.2 251.3L50.1 251.0L47.3 250.5L44.3 249.9L41.2 249.2L38.2 248.3L35.5 247.4L32.5 246.3L29.6 245.0L26.8 243.6L24.0 242.0L21.3 240.4L18.6 238.6L16.1 236.6L13.7 234.6L11.4 232.4L9.2 230.1L7.1 227.7L5.1 225.2L3.3 222.6L1.6 220.0L0.0 217.3L-1.4 214.5L-2.7 211.7L-3.8 209.1L-4.8 206.2L-5.7 203.3L-6.5 200.3L-7.2 197.4L-7.8 194.4L-8.2 191.4L-8.6 188.4L-8.8 185.4L-8.9 182.4L-8.9 179.6L-8.8 176.7L-8.6 173.7L-8.3 170.7L-8.0 168.0L-7.5 165.1L-7.0 162.2L-6.4 159.7L-5.9 157.1L-5.3 154.6L-4.7 152.1L-4.1 149.6L-3.5 147.1L-2.9 144.7L-2.3 142.2L-1.7 139.8L-1.1 137.4L-0.5 135.0L0.0 132.7L0.6 130.3L1.1 128.0L1.6 125.6L2.1 123.3L2.5 121.0L3.0 118.7L3.4 116.3L3.7 114.0L4.1 111.7L4.4 109.5L4.6 107.2L4.8 104.9L5.0 102.6L5.1 100.4L5.2 98.1L5.3 95.9L5.3 93.7L5.2 91.4L5.1 89.2L5.0 87.0L4.8 84.8L4.6 82.6L4.3 80.4L3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7L30.5 76.4L30.9 79.2L31.2 82.0L31.5 84.8L31.7 87.6L31.9 90.4L32.0 93.2L32.0 96.0L32.0 98.8L31.9 101.6L31.8 104.4L31.6 107.1L31.4 109.8L31.1 112.6L30.8 115.3L30.5 117.9L30.1 120.6L29.7 123.3L29.2 125.9L28.8 128.5L28.3 131.1L27.7 133.6L27.2 136.2L26.6 138.7L26.1 141.2L25.5 143.7L25.0 146.2L24.4 148.6L23.8 151.1L23.3 153.5L22.7 155.9L22.2 158.3L21.7 160.6L21.2 162.9L20.7 165.3L20.2 167.7L19.9 169.6L19.6 171.6L19.3 173.8L19.2 175.8L19.1 177.7L19.0 179.7L19.1 181.9L19.2 183.8L19.4 185.7L19.6 187.6L19.9 189.5L20.3 191.4L20.7 193.2L21.2 195.0L21.8 196.8L22.5 198.5L23.3 200.5L24.1 202.1L25.0 203.7L25.9 205.3L26.9 206.8L28.0 208.2L29.1 209.5L30.3 210.8L31.5 212.1L32.8 213.2L34.1 214.3L35.5 215.3L37.0 216.3L38.4 217.2L40.0 218.0L41.5 218.7L43.2 219.4L44.8 220.0L46.8 220.6L48.5 221.1L50.3 221.5L52.0 221.8L54.2 222.1L56.0 222.3L58.1 222.5L60.0 222.6L62.2 222.6Z', fill: 0xFF1B2430)),
-  ArtMorph(ArtShape.oval(62.0, 238.0, 9.5, 9.5, fill: 0xFF1B2430), ArtShape.oval(62.0, 238.0, 14.6, 14.6, fill: 0xFF1B2430)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF1B2430), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF1B2430)),
-  ArtMorph(ArtShape.path('M61.9 244.8L59.3 244.7L56.5 244.5L53.9 244.3L51.1 243.9L48.5 243.5L45.8 242.9L43.0 242.2L40.3 241.4L37.8 240.6L35.2 239.5L32.6 238.4L30.1 237.1L27.7 235.7L25.3 234.2L23.0 232.6L20.7 230.9L18.6 229.0L16.6 227.1L14.6 225.1L12.8 222.9L11.1 220.7L9.5 218.5L8.0 216.1L6.7 213.7L5.4 211.2L4.3 208.7L3.3 206.3L2.4 203.7L1.6 201.0L0.9 198.4L0.3 195.7L-0.2 193.0L-0.5 190.4L-0.8 187.7L-1.0 184.9L-1.1 182.2L-1.1 179.6L-0.9 176.9L-0.8 174.3L-0.5 171.6L-0.1 169.0L0.3 166.4L0.9 163.7L1.4 161.3L2.0 158.8L2.5 156.3L3.1 153.9L3.8 151.4L4.4 149.0L5.0 146.6L5.6 144.1L6.2 141.7L6.9 139.3L7.5 136.9L8.1 134.5L8.6 132.1L9.2 129.7L9.7 127.3L10.3 124.9L10.8 122.5L11.2 120.1L11.7 117.7L12.1 115.3L12.4 112.8L12.8 110.4L13.1 108.0L13.3 105.6L13.5 103.2L13.7 100.8L13.8 98.4L13.9 95.9L13.9 93.5L13.8 91.1L13.8 88.7L13.6 86.3L13.4 83.9L13.2 81.5L12.9 79.1L12.6 76.7L12.2 74.3', stroke: 0xFF3D4C5E, strokeWidth: 3.0, cap: 1, opacity: 0.49), ArtShape.path('M61.9 250.8L59.1 250.7L56.1 250.6L53.3 250.3L50.3 249.9L47.5 249.5L44.5 248.9L41.5 248.2L38.5 247.3L35.8 246.4L32.9 245.3L30.1 244.0L27.2 242.7L24.5 241.1L21.8 239.5L19.3 237.7L16.8 235.8L14.4 233.8L12.1 231.6L9.9 229.4L7.9 227.0L6.0 224.6L4.2 222.0L2.5 219.4L1.0 216.8L-0.4 214.1L-1.7 211.3L-2.7 208.7L-3.8 205.9L-4.7 203.0L-5.5 200.1L-6.1 197.1L-6.7 194.2L-7.1 191.2L-7.4 188.3L-7.7 185.3L-7.8 182.4L-7.8 179.6L-7.7 176.7L-7.5 173.8L-7.2 170.8L-6.9 168.2L-6.4 165.3L-5.8 162.4L-5.3 159.9L-4.7 157.4L-4.2 154.8L-3.6 152.3L-3.0 149.8L-2.4 147.4L-1.8 144.9L-1.2 142.5L-0.6 140.1L0.0 137.7L0.6 135.3L1.2 132.9L1.7 130.6L2.3 128.2L2.8 125.9L3.3 123.5L3.7 121.2L4.2 118.9L4.6 116.5L4.9 114.2L5.3 111.9L5.6 109.6L5.8 107.3L6.0 105.0L6.2 102.7L6.4 100.4L6.4 98.2L6.5 95.9L6.5 93.6L6.4 91.4L6.4 89.1L6.2 86.9L6.0 84.7L5.8 82.4L5.5 80.2L5.1 77.9L4.8 75.7', stroke: 0xFF3D4C5E, strokeWidth: 3.0, cap: 1, opacity: 0.49)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF121315), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF121315)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF121315), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF121315)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF121315), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF121315)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF252E39), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF252E39)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF252E39), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF252E39)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF252E39), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF252E39)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF1C1D1F), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF1C1D1F)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF1C1D1F), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF1C1D1F)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF1C1D1F), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF1C1D1F)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF303842), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF303842)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF303842), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF303842)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF303842), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF303842)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF272828), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF272828)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF272828), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF272828)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF272828), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF272828)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF3A424B), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF3A424B)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF3A424B), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF3A424B)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF3A424B), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF3A424B)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF313231), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF313231)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF313231), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF313231)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF313231), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF313231)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF444B54), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF444B54)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF444B54), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF444B54)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF444B54), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF444B54)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF3C3C3B), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF3C3C3B)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF3C3C3B), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF3C3C3B)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF3C3C3B), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF3C3C3B)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF4F555D), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF4F555D)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF4F555D), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF4F555D)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF4F555D), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF4F555D)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF464644), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF464644)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF464644), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF464644)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF464644), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF464644)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF595F66), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF595F66)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF595F66), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF595F66)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF595F66), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF595F66)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF51504E), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF51504E)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF51504E), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF51504E)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF51504E), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF51504E)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF64696F), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF64696F)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF64696F), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF64696F)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF64696F), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF64696F)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF5B5A57), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF5B5A57)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF5B5A57), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF5B5A57)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF5B5A57), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF5B5A57)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF6E7378), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF6E7378)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF6E7378), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF6E7378)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF6E7378), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF6E7378)),
-  ArtMorph(ArtShape.path('M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z', fill: 0xFF666560), ArtShape.path('M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z', fill: 0xFF666560)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF666560), ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF666560)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF666560), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF666560)),
-  ArtMorph(ArtShape.path('M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z', fill: 0xFF787D81), ArtShape.path('M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z', fill: 0xFF787D81)),
-  ArtMorph(ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF787D81), ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF787D81)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF787D81), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF787D81)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFF706F6A), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFF706F6A)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF706F6A), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF706F6A)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF706F6A), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF706F6A)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFF83878A), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFF83878A)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF83878A), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF83878A)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF83878A), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF83878A)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFF7B7973), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFF7B7973)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF7B7973), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF7B7973)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF7B7973), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF7B7973)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFF8D9094), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFF8D9094)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF8D9094), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF8D9094)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF8D9094), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF8D9094)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFF86837C), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFF86837C)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF86837C), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF86837C)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF86837C), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF86837C)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFF979A9D), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFF979A9D)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF979A9D), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF979A9D)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF979A9D), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF979A9D)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFF908D86), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFF908D86)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF908D86), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF908D86)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF908D86), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF908D86)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFA2A4A6), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFA2A4A6)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFA2A4A6), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFA2A4A6)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFA2A4A6), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFA2A4A6)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFF9B988F), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFF9B988F)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF9B988F), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF9B988F)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF9B988F), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF9B988F)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFACAEAF), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFACAEAF)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFACAEAF), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFACAEAF)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFACAEAF), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFACAEAF)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFFA5A298), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFFA5A298)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFA5A298), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFA5A298)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFA5A298), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFA5A298)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFB6B8B8), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFB6B8B8)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFB6B8B8), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFB6B8B8)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFB6B8B8), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFB6B8B8)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFFB0ACA2), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFFB0ACA2)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFB0ACA2), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFB0ACA2)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFB0ACA2), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFB0ACA2)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFC1C2C1), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFC1C2C1)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFC1C2C1), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFC1C2C1)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFC1C2C1), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFC1C2C1)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFFBAB6AB), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFFBAB6AB)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFBAB6AB), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFBAB6AB)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFBAB6AB), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFBAB6AB)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFCBCCCA), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFCBCCCA)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFCBCCCA), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFCBCCCA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFCBCCCA), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFCBCCCA)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFFC5C0B5), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFFC5C0B5)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFC5C0B5), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFC5C0B5)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFC5C0B5), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFC5C0B5)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFD6D6D3), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFD6D6D3)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFD6D6D3), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFD6D6D3)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFD6D6D3), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFD6D6D3)),
-  ArtMorph(ArtShape.path('M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z', fill: 0xFFCFCABE), ArtShape.path('M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z', fill: 0xFFCFCABE)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFCFCABE), ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFCFCABE)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFCFCABE), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFCFCABE)),
-  ArtMorph(ArtShape.path('M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z', fill: 0xFFE0DFDC), ArtShape.path('M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z', fill: 0xFFE0DFDC)),
-  ArtMorph(ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFE0DFDC), ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFE0DFDC)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFE0DFDC), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFE0DFDC)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFDAD5C7), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFDAD5C7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFDAD5C7), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFDAD5C7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFDAD5C7), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFDAD5C7)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFEAE9E5), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFEAE9E5)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFEAE9E5), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFEAE9E5)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFEAE9E5), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFEAE9E5)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFE4DFD1), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFE4DFD1)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFE4DFD1), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFE4DFD1)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFE4DFD1), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFE4DFD1)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFF5F3EE), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFF5F3EE)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFF5F3EE), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFF5F3EE)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFF5F3EE), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFF5F3EE)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z', fill: 0xFFEFE9DA), ArtShape.path('M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z', fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA), ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA), ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA)),
-  ArtMorph(ArtShape.path('M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z', fill: 0xFFFFFDF7), ArtShape.path('M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z', fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7), ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7), ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7)),
-  ArtMorph(ArtShape.path('M', stroke: 0xFFFFFFFF, strokeWidth: 2.6, cap: 1, opacity: 0.7225), ArtShape.path('M', stroke: 0xFFFFFFFF, strokeWidth: 2.6, cap: 1, opacity: 0.7225)),
+  ArtMorph(
+    ArtShape.path(
+      'M61.9 249.0L59.2 248.9L56.2 248.7L53.5 248.5L50.5 248.1L47.8 247.6L44.9 247.0L42.0 246.3L39.1 245.4L36.5 244.5L33.7 243.4L30.9 242.2L28.2 240.8L25.5 239.4L23.0 237.7L20.5 236.0L18.1 234.1L15.8 232.2L13.6 230.1L11.5 227.9L9.6 225.6L7.7 223.3L6.0 220.8L4.4 218.3L3.0 215.7L1.6 213.1L0.4 210.4L-0.6 207.8L-1.6 205.1L-2.4 202.3L-3.2 199.5L-3.8 196.6L-4.3 193.8L-4.7 190.9L-5.0 188.0L-5.2 185.2L-5.3 182.3L-5.3 179.6L-5.1 176.8L-4.9 174.0L-4.6 171.1L-4.3 168.5L-3.8 165.7L-3.3 162.9L-2.7 160.4L-2.1 157.9L-1.6 155.4L-0.9 152.9L-0.3 150.5L0.3 148.0L0.9 145.6L1.5 143.2L2.2 140.7L2.8 138.3L3.4 135.9L4.0 133.6L4.5 131.2L5.1 128.8L5.6 126.4L6.1 124.1L6.6 121.7L7.1 119.4L7.5 117.0L7.9 114.7L8.3 112.3L8.6 110.0L8.9 107.6L9.1 105.3L9.3 102.9L9.5 100.6L9.6 98.2L9.7 95.9L9.7 93.6L9.6 91.3L9.6 88.9L9.4 86.6L9.3 84.3L9.0 82.0L8.8 79.7L8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7L24.4 77.3L24.8 80.0L25.1 82.6L25.4 85.3L25.7 88.0L25.8 90.6L26.0 93.3L26.0 96.0L26.0 98.7L26.0 101.3L25.9 104.0L25.7 106.6L25.6 109.3L25.3 111.9L25.0 114.5L24.7 117.1L24.4 119.7L24.0 122.3L23.6 124.8L23.1 127.4L22.7 129.9L22.2 132.5L21.7 135.0L21.2 137.5L20.6 140.0L20.1 142.4L19.5 144.9L19.0 147.3L18.4 149.8L17.9 152.2L17.4 154.6L16.9 157.0L16.4 159.4L15.9 161.8L15.4 164.2L15.0 166.6L14.6 168.7L14.3 170.9L14.1 173.2L13.9 175.4L13.8 177.5L13.8 179.7L13.9 182.0L14.0 184.1L14.2 186.2L14.5 188.3L14.9 190.4L15.3 192.5L15.8 194.5L16.4 196.5L17.1 198.5L17.8 200.4L18.7 202.5L19.6 204.3L20.6 206.1L21.7 207.8L22.8 209.5L24.0 211.1L25.3 212.6L26.7 214.1L28.1 215.5L29.6 216.8L31.1 218.0L32.7 219.2L34.4 220.2L36.1 221.2L37.8 222.1L39.6 223.0L41.4 223.7L43.3 224.4L45.5 225.0L47.4 225.5L49.3 225.9L51.3 226.3L53.5 226.6L55.5 226.8L57.8 226.9L59.8 227.0L62.1 227.0Z',
+      fill: 0xFF07090C,
+    ),
+    ArtShape.path(
+      'M61.8 255.0L59.0 254.9L55.8 254.8L52.9 254.5L49.7 254.1L46.8 253.6L43.6 253.0L40.4 252.2L37.2 251.3L34.5 250.4L31.4 249.2L28.3 247.9L25.3 246.4L22.4 244.8L19.5 243.0L16.8 241.1L14.1 239.1L11.6 236.9L9.2 234.6L6.8 232.2L4.7 229.7L2.6 227.1L0.7 224.4L-1.1 221.6L-2.7 218.8L-4.2 215.9L-5.6 212.9L-6.6 210.3L-7.7 207.3L-8.7 204.2L-9.5 201.1L-10.2 198.0L-10.8 194.9L-11.3 191.8L-11.6 188.7L-11.8 185.6L-12.0 182.4L-12.0 179.6L-11.9 176.5L-11.7 173.4L-11.4 170.4L-11.0 167.6L-10.5 164.6L-10.0 161.6L-9.4 159.0L-8.9 156.5L-8.3 153.9L-7.7 151.4L-7.1 148.9L-6.5 146.4L-5.9 144.0L-5.3 141.5L-4.7 139.1L-4.1 136.7L-3.5 134.3L-2.9 132.0L-2.4 129.7L-1.9 127.3L-1.3 125.0L-0.9 122.7L-0.4 120.4L0.0 118.1L0.4 115.9L0.8 113.6L1.1 111.4L1.4 109.1L1.6 106.9L1.9 104.7L2.0 102.5L2.2 100.3L2.2 98.1L2.3 95.9L2.3 93.7L2.2 91.5L2.2 89.4L2.0 87.2L1.8 85.1L1.6 83.0L1.4 80.9L1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5L31.8 76.2L32.2 79.0L32.6 81.8L32.9 84.7L33.1 87.5L33.2 90.4L33.3 93.2L33.4 96.0L33.4 98.8L33.3 101.6L33.2 104.4L33.0 107.2L32.8 110.0L32.5 112.7L32.2 115.4L31.9 118.1L31.5 120.8L31.1 123.5L30.6 126.1L30.1 128.8L29.6 131.4L29.1 133.9L28.6 136.5L28.0 139.0L27.5 141.6L26.9 144.1L26.3 146.5L25.8 149.0L25.2 151.4L24.7 153.8L24.1 156.2L23.6 158.6L23.1 160.9L22.6 163.2L22.1 165.6L21.7 167.9L21.3 169.8L21.0 171.8L20.8 173.9L20.6 175.9L20.6 177.8L20.5 179.7L20.6 181.9L20.7 183.7L20.8 185.6L21.1 187.4L21.4 189.3L21.7 191.1L22.2 192.8L22.7 194.6L23.2 196.3L23.8 197.9L24.7 199.9L25.5 201.5L26.3 203.0L27.2 204.5L28.2 205.9L29.2 207.3L30.3 208.6L31.4 209.8L32.6 211.0L33.8 212.1L35.1 213.1L36.4 214.1L37.8 215.0L39.2 215.8L40.7 216.6L42.2 217.3L43.7 218.0L45.3 218.5L47.3 219.2L48.9 219.6L50.6 220.0L52.3 220.3L54.4 220.6L56.1 220.8L58.2 220.9L60.0 221.0L62.2 221.0Z',
+      fill: 0xFF07090C,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(62.0, 238.0, 11.0, 11.0, fill: 0xFF07090C),
+    ArtShape.oval(62.0, 238.0, 17.0, 17.0, fill: 0xFF07090C),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF07090C),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF07090C),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M61.9 246.7L59.2 246.6L56.4 246.4L53.7 246.2L50.8 245.8L48.2 245.3L45.4 244.8L42.5 244.1L39.8 243.2L37.2 242.4L34.5 241.3L31.8 240.1L29.2 238.8L26.7 237.4L24.2 235.8L21.8 234.2L19.5 232.4L17.3 230.5L15.2 228.5L13.2 226.4L11.3 224.2L9.5 221.9L7.9 219.6L6.3 217.1L4.9 214.6L3.6 212.1L2.4 209.5L1.4 207.0L0.5 204.3L-0.4 201.6L-1.1 198.9L-1.7 196.2L-2.2 193.4L-2.6 190.6L-2.9 187.8L-3.0 185.1L-3.1 182.3L-3.1 179.6L-3.0 176.9L-2.8 174.1L-2.5 171.4L-2.2 168.8L-1.7 166.0L-1.2 163.3L-0.7 160.9L-0.1 158.4L0.5 155.9L1.1 153.4L1.7 150.9L2.3 148.5L2.9 146.1L3.5 143.6L4.1 141.2L4.8 138.8L5.4 136.4L5.9 134.0L6.5 131.6L7.1 129.2L7.6 126.8L8.1 124.5L8.6 122.1L9.1 119.7L9.5 117.3L9.9 114.9L10.2 112.6L10.6 110.2L10.8 107.8L11.1 105.4L11.3 103.0L11.4 100.7L11.5 98.3L11.6 95.9L11.6 93.6L11.6 91.2L11.5 88.8L11.4 86.5L11.2 84.1L10.9 81.8L10.7 79.4L10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8L24.1 77.4L24.5 80.0L24.8 82.7L25.1 85.3L25.3 88.0L25.5 90.7L25.6 93.3L25.7 96.0L25.7 98.7L25.6 101.3L25.5 104.0L25.4 106.6L25.2 109.2L24.9 111.8L24.7 114.5L24.3 117.0L24.0 119.6L23.6 122.2L23.2 124.8L22.7 127.3L22.3 129.8L21.8 132.4L21.3 134.9L20.7 137.4L20.2 139.9L19.6 142.3L19.1 144.8L18.5 147.2L18.0 149.7L17.4 152.1L16.9 154.5L16.4 156.9L15.9 159.3L15.4 161.7L14.9 164.1L14.5 166.5L14.1 168.7L13.8 170.8L13.5 173.1L13.4 175.3L13.3 177.5L13.3 179.7L13.3 182.0L13.5 184.1L13.7 186.3L13.9 188.4L14.3 190.5L14.7 192.6L15.3 194.6L15.8 196.7L16.5 198.7L17.3 200.6L18.2 202.7L19.1 204.6L20.1 206.4L21.2 208.1L22.3 209.8L23.5 211.5L24.8 213.0L26.2 214.5L27.7 215.9L29.2 217.3L30.7 218.5L32.3 219.7L34.0 220.8L35.7 221.8L37.5 222.7L39.3 223.6L41.2 224.3L43.1 225.0L45.2 225.7L47.2 226.2L49.2 226.6L51.2 227.0L53.4 227.3L55.5 227.5L57.8 227.7L59.8 227.7L62.1 227.7Z',
+      fill: 0xFF1B2430,
+    ),
+    ArtShape.path(
+      'M61.9 251.8L59.1 251.8L56.0 251.6L53.2 251.3L50.1 251.0L47.3 250.5L44.3 249.9L41.2 249.2L38.2 248.3L35.5 247.4L32.5 246.3L29.6 245.0L26.8 243.6L24.0 242.0L21.3 240.4L18.6 238.6L16.1 236.6L13.7 234.6L11.4 232.4L9.2 230.1L7.1 227.7L5.1 225.2L3.3 222.6L1.6 220.0L0.0 217.3L-1.4 214.5L-2.7 211.7L-3.8 209.1L-4.8 206.2L-5.7 203.3L-6.5 200.3L-7.2 197.4L-7.8 194.4L-8.2 191.4L-8.6 188.4L-8.8 185.4L-8.9 182.4L-8.9 179.6L-8.8 176.7L-8.6 173.7L-8.3 170.7L-8.0 168.0L-7.5 165.1L-7.0 162.2L-6.4 159.7L-5.9 157.1L-5.3 154.6L-4.7 152.1L-4.1 149.6L-3.5 147.1L-2.9 144.7L-2.3 142.2L-1.7 139.8L-1.1 137.4L-0.5 135.0L0.0 132.7L0.6 130.3L1.1 128.0L1.6 125.6L2.1 123.3L2.5 121.0L3.0 118.7L3.4 116.3L3.7 114.0L4.1 111.7L4.4 109.5L4.6 107.2L4.8 104.9L5.0 102.6L5.1 100.4L5.2 98.1L5.3 95.9L5.3 93.7L5.2 91.4L5.1 89.2L5.0 87.0L4.8 84.8L4.6 82.6L4.3 80.4L3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7L30.5 76.4L30.9 79.2L31.2 82.0L31.5 84.8L31.7 87.6L31.9 90.4L32.0 93.2L32.0 96.0L32.0 98.8L31.9 101.6L31.8 104.4L31.6 107.1L31.4 109.8L31.1 112.6L30.8 115.3L30.5 117.9L30.1 120.6L29.7 123.3L29.2 125.9L28.8 128.5L28.3 131.1L27.7 133.6L27.2 136.2L26.6 138.7L26.1 141.2L25.5 143.7L25.0 146.2L24.4 148.6L23.8 151.1L23.3 153.5L22.7 155.9L22.2 158.3L21.7 160.6L21.2 162.9L20.7 165.3L20.2 167.7L19.9 169.6L19.6 171.6L19.3 173.8L19.2 175.8L19.1 177.7L19.0 179.7L19.1 181.9L19.2 183.8L19.4 185.7L19.6 187.6L19.9 189.5L20.3 191.4L20.7 193.2L21.2 195.0L21.8 196.8L22.5 198.5L23.3 200.5L24.1 202.1L25.0 203.7L25.9 205.3L26.9 206.8L28.0 208.2L29.1 209.5L30.3 210.8L31.5 212.1L32.8 213.2L34.1 214.3L35.5 215.3L37.0 216.3L38.4 217.2L40.0 218.0L41.5 218.7L43.2 219.4L44.8 220.0L46.8 220.6L48.5 221.1L50.3 221.5L52.0 221.8L54.2 222.1L56.0 222.3L58.1 222.5L60.0 222.6L62.2 222.6Z',
+      fill: 0xFF1B2430,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(62.0, 238.0, 9.5, 9.5, fill: 0xFF1B2430),
+    ArtShape.oval(62.0, 238.0, 14.6, 14.6, fill: 0xFF1B2430),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF1B2430),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF1B2430),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M61.9 244.8L59.3 244.7L56.5 244.5L53.9 244.3L51.1 243.9L48.5 243.5L45.8 242.9L43.0 242.2L40.3 241.4L37.8 240.6L35.2 239.5L32.6 238.4L30.1 237.1L27.7 235.7L25.3 234.2L23.0 232.6L20.7 230.9L18.6 229.0L16.6 227.1L14.6 225.1L12.8 222.9L11.1 220.7L9.5 218.5L8.0 216.1L6.7 213.7L5.4 211.2L4.3 208.7L3.3 206.3L2.4 203.7L1.6 201.0L0.9 198.4L0.3 195.7L-0.2 193.0L-0.5 190.4L-0.8 187.7L-1.0 184.9L-1.1 182.2L-1.1 179.6L-0.9 176.9L-0.8 174.3L-0.5 171.6L-0.1 169.0L0.3 166.4L0.9 163.7L1.4 161.3L2.0 158.8L2.5 156.3L3.1 153.9L3.8 151.4L4.4 149.0L5.0 146.6L5.6 144.1L6.2 141.7L6.9 139.3L7.5 136.9L8.1 134.5L8.6 132.1L9.2 129.7L9.7 127.3L10.3 124.9L10.8 122.5L11.2 120.1L11.7 117.7L12.1 115.3L12.4 112.8L12.8 110.4L13.1 108.0L13.3 105.6L13.5 103.2L13.7 100.8L13.8 98.4L13.9 95.9L13.9 93.5L13.8 91.1L13.8 88.7L13.6 86.3L13.4 83.9L13.2 81.5L12.9 79.1L12.6 76.7L12.2 74.3',
+      stroke: 0xFF3D4C5E,
+      strokeWidth: 3.0,
+      cap: 1,
+      opacity: 0.49,
+    ),
+    ArtShape.path(
+      'M61.9 250.8L59.1 250.7L56.1 250.6L53.3 250.3L50.3 249.9L47.5 249.5L44.5 248.9L41.5 248.2L38.5 247.3L35.8 246.4L32.9 245.3L30.1 244.0L27.2 242.7L24.5 241.1L21.8 239.5L19.3 237.7L16.8 235.8L14.4 233.8L12.1 231.6L9.9 229.4L7.9 227.0L6.0 224.6L4.2 222.0L2.5 219.4L1.0 216.8L-0.4 214.1L-1.7 211.3L-2.7 208.7L-3.8 205.9L-4.7 203.0L-5.5 200.1L-6.1 197.1L-6.7 194.2L-7.1 191.2L-7.4 188.3L-7.7 185.3L-7.8 182.4L-7.8 179.6L-7.7 176.7L-7.5 173.8L-7.2 170.8L-6.9 168.2L-6.4 165.3L-5.8 162.4L-5.3 159.9L-4.7 157.4L-4.2 154.8L-3.6 152.3L-3.0 149.8L-2.4 147.4L-1.8 144.9L-1.2 142.5L-0.6 140.1L0.0 137.7L0.6 135.3L1.2 132.9L1.7 130.6L2.3 128.2L2.8 125.9L3.3 123.5L3.7 121.2L4.2 118.9L4.6 116.5L4.9 114.2L5.3 111.9L5.6 109.6L5.8 107.3L6.0 105.0L6.2 102.7L6.4 100.4L6.4 98.2L6.5 95.9L6.5 93.6L6.4 91.4L6.4 89.1L6.2 86.9L6.0 84.7L5.8 82.4L5.5 80.2L5.1 77.9L4.8 75.7',
+      stroke: 0xFF3D4C5E,
+      strokeWidth: 3.0,
+      cap: 1,
+      opacity: 0.49,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF121315,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF121315,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF121315),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF121315),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF121315),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF121315),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF252E39,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF252E39,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF252E39),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF252E39),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF252E39),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF252E39),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF1C1D1F,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF1C1D1F,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF1C1D1F),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF1C1D1F),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF1C1D1F),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF1C1D1F),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF303842,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF303842,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF303842),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF303842),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF303842),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF303842),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF272828,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF272828,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF272828),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF272828),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF272828),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF272828),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF3A424B,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF3A424B,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF3A424B),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF3A424B),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF3A424B),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF3A424B),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF313231,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF313231,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF313231),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF313231),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF313231),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF313231),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF444B54,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF444B54,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF444B54),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF444B54),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF444B54),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF444B54),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF3C3C3B,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF3C3C3B,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF3C3C3B),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF3C3C3B),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF3C3C3B),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF3C3C3B),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF4F555D,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF4F555D,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF4F555D),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF4F555D),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF4F555D),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF4F555D),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF464644,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF464644,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF464644),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF464644),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF464644),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF464644),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF595F66,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF595F66,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF595F66),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF595F66),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF595F66),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF595F66),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF51504E,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF51504E,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF51504E),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF51504E),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF51504E),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF51504E),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF64696F,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF64696F,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF64696F),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF64696F),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF64696F),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF64696F),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF5B5A57,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF5B5A57,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF5B5A57),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF5B5A57),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF5B5A57),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF5B5A57),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF6E7378,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF6E7378,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF6E7378),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF6E7378),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF6E7378),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF6E7378),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.4 77.3L8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1L23.9 74.7Z',
+      fill: 0xFF666560,
+    ),
+    ArtShape.path(
+      'M1.0 78.6L0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7L31.4 73.5Z',
+      fill: 0xFF666560,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 7.9, 7.9, fill: 0xFF666560),
+    ArtShape.oval(16.2, 76.0, 15.4, 15.4, fill: 0xFF666560),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF666560),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF666560),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M10.3 77.0L9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2L23.6 74.8Z',
+      fill: 0xFF787D81,
+    ),
+    ArtShape.path(
+      'M3.9 78.1L3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9L30.0 73.7Z',
+      fill: 0xFF787D81,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(16.2, 76.0, 6.8, 6.8, fill: 0xFF787D81),
+    ArtShape.oval(16.2, 76.0, 13.2, 13.2, fill: 0xFF787D81),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF787D81),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF787D81),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFF706F6A,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFF706F6A,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF706F6A),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF706F6A),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF706F6A),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF706F6A),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFF83878A,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFF83878A,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF83878A),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF83878A),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF83878A),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF83878A),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFF7B7973,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFF7B7973,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF7B7973),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF7B7973),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF7B7973),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF7B7973),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFF8D9094,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFF8D9094,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF8D9094),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF8D9094),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF8D9094),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF8D9094),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFF86837C,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFF86837C,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF86837C),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF86837C),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF86837C),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF86837C),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFF979A9D,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFF979A9D,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFF979A9D),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFF979A9D),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFF979A9D),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFF979A9D),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFF908D86,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFF908D86,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF908D86),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF908D86),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF908D86),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF908D86),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFA2A4A6,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFA2A4A6,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFA2A4A6),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFA2A4A6),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFA2A4A6),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFA2A4A6),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFF9B988F,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFF9B988F,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFF9B988F),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFF9B988F),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFF9B988F),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFF9B988F),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFACAEAF,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFACAEAF,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFACAEAF),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFACAEAF),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFACAEAF),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFACAEAF),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFFA5A298,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFFA5A298,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFA5A298),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFA5A298),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFA5A298),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFA5A298),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFB6B8B8,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFB6B8B8,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFB6B8B8),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFB6B8B8),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFB6B8B8),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFB6B8B8),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFFB0ACA2,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFFB0ACA2,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFB0ACA2),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFB0ACA2),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFB0ACA2),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFB0ACA2),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFC1C2C1,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFC1C2C1,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFC1C2C1),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFC1C2C1),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFC1C2C1),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFC1C2C1),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFFBAB6AB,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFFBAB6AB,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFBAB6AB),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFBAB6AB),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFBAB6AB),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFBAB6AB),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFCBCCCA,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFCBCCCA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFCBCCCA),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFCBCCCA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFCBCCCA),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFCBCCCA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFFC5C0B5,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFFC5C0B5,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFC5C0B5),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFC5C0B5),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFC5C0B5),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFC5C0B5),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFD6D6D3,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFD6D6D3,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFD6D6D3),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFD6D6D3),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFD6D6D3),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFD6D6D3),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M8.0 75.1L7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5L23.4 72.1Z',
+      fill: 0xFFCFCABE,
+    ),
+    ArtShape.path(
+      'M0.6 76.5L0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9L30.8 70.7Z',
+      fill: 0xFFCFCABE,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 7.8, 7.8, fill: 0xFFCFCABE),
+    ArtShape.oval(15.7, 73.6, 15.4, 15.4, fill: 0xFFCFCABE),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFCFCABE),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFCFCABE),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.9 74.7L9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5L23.1 72.2Z',
+      fill: 0xFFE0DFDC,
+    ),
+    ArtShape.path(
+      'M3.5 75.9L3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2L29.5 70.9Z',
+      fill: 0xFFE0DFDC,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.7, 73.6, 6.7, 6.7, fill: 0xFFE0DFDC),
+    ArtShape.oval(15.7, 73.6, 13.2, 13.2, fill: 0xFFE0DFDC),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFE0DFDC),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFE0DFDC),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFDAD5C7,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFDAD5C7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFDAD5C7),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFDAD5C7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFDAD5C7),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFDAD5C7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFEAE9E5,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFEAE9E5,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFEAE9E5),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFEAE9E5),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFEAE9E5),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFEAE9E5),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFE4DFD1,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFE4DFD1,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFE4DFD1),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFE4DFD1),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFE4DFD1),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFE4DFD1),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFF5F3EE,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFF5F3EE,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFF5F3EE),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFF5F3EE),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFF5F3EE),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFF5F3EE),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M7.6 72.8L7.2 70.5L6.6 68.2L21.5 64.4L22.2 66.9L22.8 69.5Z',
+      fill: 0xFFEFE9DA,
+    ),
+    ArtShape.path(
+      'M0.2 74.4L-0.2 72.3L-0.8 70.1L28.9 62.5L29.6 65.1L30.2 67.9Z',
+      fill: 0xFFEFE9DA,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 7.8, 7.8, fill: 0xFFEFE9DA),
+    ArtShape.oval(15.2, 71.1, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 7.7, 7.7, fill: 0xFFEFE9DA),
+    ArtShape.oval(14.1, 66.3, 15.3, 15.3, fill: 0xFFEFE9DA),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M9.5 72.4L9.0 70.1L8.4 67.7L21.3 64.4L21.9 66.9L22.6 69.5Z',
+      fill: 0xFFFFFDF7,
+    ),
+    ArtShape.path(
+      'M3.1 73.8L2.7 71.6L2.1 69.3L27.6 62.8L28.3 65.4L28.9 68.2Z',
+      fill: 0xFFFFFDF7,
+    ),
+  ),
+  ArtMorph(
+    ArtShape.oval(15.2, 71.1, 6.7, 6.7, fill: 0xFFFFFDF7),
+    ArtShape.oval(15.2, 71.1, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.oval(14.1, 66.3, 6.6, 6.6, fill: 0xFFFFFDF7),
+    ArtShape.oval(14.1, 66.3, 13.2, 13.2, fill: 0xFFFFFDF7),
+  ),
+  ArtMorph(
+    ArtShape.path(
+      'M',
+      stroke: 0xFFFFFFFF,
+      strokeWidth: 2.6,
+      cap: 1,
+      opacity: 0.7225,
+    ),
+    ArtShape.path(
+      'M',
+      stroke: 0xFFFFFFFF,
+      strokeWidth: 2.6,
+      cap: 1,
+      opacity: 0.7225,
+    ),
+  ),
 ];
 
 /// Bottle-brush tufts of the puffed tail (grow from the tail edge with the puff).
@@ -258,65 +1332,198 @@ const List<ArtTuft> mascotTailTufts = [
 
 /// Chest and body (idle).
 const List<ArtNode> mascotBody = [
-  ArtShape.path('M50 224C48 190 74 170 120 170C166 170 192 190 190 224Z', fillGradient: 'gFurBody'),
-  ArtShape.path('M52 214C52 192 70 178 92 173', stroke: 0xFF8DA3BA, strokeWidth: 1.6, cap: 1, opacity: 0.45),
-  ArtShape.path('M101 186C106 174 134 174 139 186C142 200 132 222 120 224C108 222 98 200 101 186Z', fillGradient: 'gWhite'),
-  ArtShape.oval(120.0, 200.0, 54.0, 16.0, fillGradient: 'gShadow', opacity: 0.85),
+  ArtShape.path(
+    'M50 224C48 190 74 170 120 170C166 170 192 190 190 224Z',
+    fillGradient: 'gFurBody',
+  ),
+  ArtShape.path(
+    'M52 214C52 192 70 178 92 173',
+    stroke: 0xFF8DA3BA,
+    strokeWidth: 1.6,
+    cap: 1,
+    opacity: 0.45,
+  ),
+  ArtShape.path(
+    'M101 186C106 174 134 174 139 186C142 200 132 222 120 224C108 222 98 200 101 186Z',
+    fillGradient: 'gWhite',
+  ),
+  ArtShape.oval(
+    120.0,
+    200.0,
+    54.0,
+    16.0,
+    fillGradient: 'gShadow',
+    opacity: 0.85,
+  ),
 ];
 
 /// Body tufts of the spooked pose.
 const List<ArtNode> mascotBodyTufts = [
-  ArtShape.path('M53.0 211.7L42.3 202.6L54.5 205.8ZM54.9 204.5L43.9 191.8L57.5 198.7ZM57.9 197.9L52.6 186.6L61.9 192.4ZM62.3 191.9L58.3 178.2L67.4 186.9ZM68.3 186.3L57.5 173.2L73.2 182.9ZM74.5 182.2L69.4 171.4L80.2 179.3ZM81.4 178.9L76.1 165.2L87.6 176.7ZM88.6 176.4L86.6 165.2L95.1 174.8ZM97.1 174.4L94.3 161.6L101.9 173.7ZM104.0 173.3L102.5 159.1L110.5 172.8ZM111.6 172.7L118.6 156.4L118.6 172.4ZM120.0 172.5L119.1 155.8L125.9 172.6ZM128.3 172.7L136.4 156.0L133.4 173.1ZM135.1 173.3L143.3 161.8L142.2 174.2ZM143.6 174.6L145.8 159.3L149.0 175.7ZM151.1 176.3L154.9 163.2L156.4 178.1ZM157.8 178.6L163.7 164.7L164.2 181.4ZM164.8 181.8L173.1 166.3L170.7 185.4ZM171.9 186.4L181.4 173.8L175.7 189.9ZM176.8 190.9L190.1 179.0L181.1 196.4ZM181.8 197.5L195.6 189.2L184.2 202.3ZM185.0 204.3L201.3 206.3L186.6 209.6Z', fillGradient: 'gFurBody', strokeGradient: 'gRim', strokeWidth: 0.7),
+  ArtShape.path(
+    'M53.0 211.7L42.3 202.6L54.5 205.8ZM54.9 204.5L43.9 191.8L57.5 198.7ZM57.9 197.9L52.6 186.6L61.9 192.4ZM62.3 191.9L58.3 178.2L67.4 186.9ZM68.3 186.3L57.5 173.2L73.2 182.9ZM74.5 182.2L69.4 171.4L80.2 179.3ZM81.4 178.9L76.1 165.2L87.6 176.7ZM88.6 176.4L86.6 165.2L95.1 174.8ZM97.1 174.4L94.3 161.6L101.9 173.7ZM104.0 173.3L102.5 159.1L110.5 172.8ZM111.6 172.7L118.6 156.4L118.6 172.4ZM120.0 172.5L119.1 155.8L125.9 172.6ZM128.3 172.7L136.4 156.0L133.4 173.1ZM135.1 173.3L143.3 161.8L142.2 174.2ZM143.6 174.6L145.8 159.3L149.0 175.7ZM151.1 176.3L154.9 163.2L156.4 178.1ZM157.8 178.6L163.7 164.7L164.2 181.4ZM164.8 181.8L173.1 166.3L170.7 185.4ZM171.9 186.4L181.4 173.8L175.7 189.9ZM176.8 190.9L190.1 179.0L181.1 196.4ZM181.8 197.5L195.6 189.2L184.2 202.3ZM185.0 204.3L201.3 206.3L186.6 209.6Z',
+    fillGradient: 'gFurBody',
+    strokeGradient: 'gRim',
+    strokeWidth: 0.7,
+  ),
 ];
 
 /// The left ear.
 const List<ArtNode> mascotEarLeft = [
   ArtShape.path('M50 25L45 8L58 20ZM55 20L58 4L64 19Z', fillGradient: 'gEarL'),
-  ArtShape.path('M42 116C34 84 38 48 52 22Q55 17 60 19C84 30 106 48 118 68Z', fillGradient: 'gEarL'),
-  ArtShape.path('M53 100C47 76 49 52 57 35C74 43 92 57 102 73Z', fillGradient: 'gEarIn'),
-  ArtShape.path('M62 84C64 70 68 58 73 48M72 90C77 76 83 66 90 60M82 96C88 86 94 78 100 74', stroke: 0xFF9C8A92, strokeWidth: 1.3, cap: 1, opacity: 0.45),
-  ArtShape.path('M42 116C34 84 38 48 52 22Q55 17 60 19', strokeGradient: 'gRim', strokeWidth: 1.6, cap: 1),
+  ArtShape.path(
+    'M42 116C34 84 38 48 52 22Q55 17 60 19C84 30 106 48 118 68Z',
+    fillGradient: 'gEarL',
+  ),
+  ArtShape.path(
+    'M53 100C47 76 49 52 57 35C74 43 92 57 102 73Z',
+    fillGradient: 'gEarIn',
+  ),
+  ArtShape.path(
+    'M62 84C64 70 68 58 73 48M72 90C77 76 83 66 90 60M82 96C88 86 94 78 100 74',
+    stroke: 0xFF9C8A92,
+    strokeWidth: 1.3,
+    cap: 1,
+    opacity: 0.45,
+  ),
+  ArtShape.path(
+    'M42 116C34 84 38 48 52 22Q55 17 60 19',
+    strokeGradient: 'gRim',
+    strokeWidth: 1.6,
+    cap: 1,
+  ),
 ];
 
 /// Tufts of the left ear (spooked).
 const List<ArtNode> mascotEarLeftTufts = [
-  ArtShape.path('M43.2 110.3L27.1 113.8L42.0 103.3ZM41.7 101.5L23.1 105.1L40.9 94.5ZM40.7 92.4L28.9 92.6L40.4 86.0ZM40.4 84.1L23.8 75.9L40.5 76.6ZM40.6 74.4L25.3 74.2L41.1 68.6ZM41.4 65.3L26.4 56.5L42.1 60.1ZM42.5 57.7L29.1 54.5L44.0 50.3ZM44.4 48.9L33.8 39.1L46.3 41.9ZM47.1 39.7L34.0 27.6L49.0 34.5ZM50.2 31.5L36.6 17.0L52.5 26.3ZM52.6 24.5L45.2 4.6L57.9 19.2ZM57.7 20.7L64.4 2.7L63.7 23.5ZM65.2 24.3L72.2 13.0L71.9 28.0ZM73.0 28.6L90.7 17.1L79.4 32.6ZM81.2 33.9L94.8 25.9L85.8 37.2ZM88.2 39.0L96.0 29.7L92.9 42.8ZM94.7 44.4L107.1 40.1L99.8 49.1ZM101.0 50.3L116.1 46.0L105.9 55.7ZM107.2 57.1L118.0 48.2L111.2 62.2Z', fillGradient: 'gEarL', strokeGradient: 'gRim', strokeWidth: 0.7),
+  ArtShape.path(
+    'M43.2 110.3L27.1 113.8L42.0 103.3ZM41.7 101.5L23.1 105.1L40.9 94.5ZM40.7 92.4L28.9 92.6L40.4 86.0ZM40.4 84.1L23.8 75.9L40.5 76.6ZM40.6 74.4L25.3 74.2L41.1 68.6ZM41.4 65.3L26.4 56.5L42.1 60.1ZM42.5 57.7L29.1 54.5L44.0 50.3ZM44.4 48.9L33.8 39.1L46.3 41.9ZM47.1 39.7L34.0 27.6L49.0 34.5ZM50.2 31.5L36.6 17.0L52.5 26.3ZM52.6 24.5L45.2 4.6L57.9 19.2ZM57.7 20.7L64.4 2.7L63.7 23.5ZM65.2 24.3L72.2 13.0L71.9 28.0ZM73.0 28.6L90.7 17.1L79.4 32.6ZM81.2 33.9L94.8 25.9L85.8 37.2ZM88.2 39.0L96.0 29.7L92.9 42.8ZM94.7 44.4L107.1 40.1L99.8 49.1ZM101.0 50.3L116.1 46.0L105.9 55.7ZM107.2 57.1L118.0 48.2L111.2 62.2Z',
+    fillGradient: 'gEarL',
+    strokeGradient: 'gRim',
+    strokeWidth: 0.7,
+  ),
 ];
 
 /// The right ear.
 const List<ArtNode> mascotEarRight = [
-  ArtShape.path('M 190 25 L 195 8 L 182 20 Z M 185 20 L 182 4 L 176 19 Z', fillGradient: 'gEarR'),
-  ArtShape.path('M 198 116 C 206 84 202 48 188 22 Q 185 17 180 19 C 156 30 134 48 122 68 Z', fillGradient: 'gEarR'),
-  ArtShape.path('M 187 100 C 193 76 191 52 183 35 C 166 43 148 57 138 73 Z', fillGradient: 'gEarIn'),
-  ArtShape.path('M178 84C176 70 172 58 167 48M168 90C163 76 157 66 150 60M158 96C152 86 146 78 140 74', stroke: 0xFF9C8A92, strokeWidth: 1.3, cap: 1, opacity: 0.4),
-  ArtShape.path('M198 116C206 84 202 48 188 22Q185 17 180 19', stroke: 0xFF6F8296, strokeWidth: 1.4, cap: 1, opacity: 0.35),
+  ArtShape.path(
+    'M 190 25 L 195 8 L 182 20 Z M 185 20 L 182 4 L 176 19 Z',
+    fillGradient: 'gEarR',
+  ),
+  ArtShape.path(
+    'M 198 116 C 206 84 202 48 188 22 Q 185 17 180 19 C 156 30 134 48 122 68 Z',
+    fillGradient: 'gEarR',
+  ),
+  ArtShape.path(
+    'M 187 100 C 193 76 191 52 183 35 C 166 43 148 57 138 73 Z',
+    fillGradient: 'gEarIn',
+  ),
+  ArtShape.path(
+    'M178 84C176 70 172 58 167 48M168 90C163 76 157 66 150 60M158 96C152 86 146 78 140 74',
+    stroke: 0xFF9C8A92,
+    strokeWidth: 1.3,
+    cap: 1,
+    opacity: 0.4,
+  ),
+  ArtShape.path(
+    'M198 116C206 84 202 48 188 22Q185 17 180 19',
+    stroke: 0xFF6F8296,
+    strokeWidth: 1.4,
+    cap: 1,
+    opacity: 0.35,
+  ),
 ];
 
 /// Tufts of the right ear (spooked).
 const List<ArtNode> mascotEarRightTufts = [
-  ArtShape.path('M196.8 110.4L215.7 105.4L198.1 103.1ZM198.4 100.6L211.9 102.9L199.0 95.4ZM199.2 92.8L214.8 86.1L199.6 85.6ZM199.6 83.3L217.2 84.7L199.5 77.4ZM199.4 74.7L216.8 74.6L198.9 68.4ZM198.6 65.6L215.6 64.7L197.8 59.9ZM197.3 56.9L215.2 54.9L196.1 51.2ZM195.6 49.0L209.8 36.8L193.7 41.9ZM193.2 40.5L204.6 35.7L190.7 33.6ZM189.8 31.4L200.8 19.2L187.5 26.4ZM186.9 23.9L199.4 13.1L182.6 19.8ZM181.9 20.9L176.1 5.7L176.7 23.3ZM174.8 24.3L167.6 11.8L168.1 28.0ZM166.7 28.8L158.7 15.3L160.9 32.5ZM159.6 33.3L142.3 23.7L153.3 37.8ZM152.1 38.8L137.6 32.0L146.8 43.1ZM144.8 44.9L134.8 32.1L140.8 48.6ZM138.4 51.0L127.8 39.4L134.7 55.0ZM132.6 57.4L117.7 53.6L129.0 61.9Z', fillGradient: 'gEarR', strokeGradient: 'gRim', strokeWidth: 0.7),
+  ArtShape.path(
+    'M196.8 110.4L215.7 105.4L198.1 103.1ZM198.4 100.6L211.9 102.9L199.0 95.4ZM199.2 92.8L214.8 86.1L199.6 85.6ZM199.6 83.3L217.2 84.7L199.5 77.4ZM199.4 74.7L216.8 74.6L198.9 68.4ZM198.6 65.6L215.6 64.7L197.8 59.9ZM197.3 56.9L215.2 54.9L196.1 51.2ZM195.6 49.0L209.8 36.8L193.7 41.9ZM193.2 40.5L204.6 35.7L190.7 33.6ZM189.8 31.4L200.8 19.2L187.5 26.4ZM186.9 23.9L199.4 13.1L182.6 19.8ZM181.9 20.9L176.1 5.7L176.7 23.3ZM174.8 24.3L167.6 11.8L168.1 28.0ZM166.7 28.8L158.7 15.3L160.9 32.5ZM159.6 33.3L142.3 23.7L153.3 37.8ZM152.1 38.8L137.6 32.0L146.8 43.1ZM144.8 44.9L134.8 32.1L140.8 48.6ZM138.4 51.0L127.8 39.4L134.7 55.0ZM132.6 57.4L117.7 53.6L129.0 61.9Z',
+    fillGradient: 'gEarR',
+    strokeGradient: 'gRim',
+    strokeWidth: 0.7,
+  ),
 ];
 
 /// Always-on cheek tufts.
 const List<ArtNode> mascotCheekTufts = [
-  ArtShape.path('M198.9 132.8L207.6 138.8L198.2 138.5ZM197.0 144.8L207.7 147.4L195.8 149.4ZM193.7 155.8L204.0 160.1L191.7 160.4ZM188.6 166.2L194.3 175.7L185.9 170.3ZM182.1 175.1L188.9 182.9L177.9 179.2ZM62.6 179.7L53.8 182.3L58.7 175.9ZM55.2 171.8L46.6 176.1L51.2 166.1ZM48.8 161.5L38.9 165.4L46.5 156.3ZM44.5 150.6L36.7 151.5L43.1 145.3ZM41.9 139.4L30.9 135.5L41.2 133.6Z', fillGradient: 'gFur', strokeGradient: 'gRim', strokeWidth: 0.5),
+  ArtShape.path(
+    'M198.9 132.8L207.6 138.8L198.2 138.5ZM197.0 144.8L207.7 147.4L195.8 149.4ZM193.7 155.8L204.0 160.1L191.7 160.4ZM188.6 166.2L194.3 175.7L185.9 170.3ZM182.1 175.1L188.9 182.9L177.9 179.2ZM62.6 179.7L53.8 182.3L58.7 175.9ZM55.2 171.8L46.6 176.1L51.2 166.1ZM48.8 161.5L38.9 165.4L46.5 156.3ZM44.5 150.6L36.7 151.5L43.1 145.3ZM41.9 139.4L30.9 135.5L41.2 133.6Z',
+    fillGradient: 'gFur',
+    strokeGradient: 'gRim',
+    strokeWidth: 0.5,
+  ),
 ];
 
 /// Head fill, rim light and highlights (clipped to the head).
 const List<ArtNode> mascotFace = [
-  ArtShape.path('M38 120C38 80 66 56 120 56C174 56 202 80 202 120C202 148 194 170 176 184C160 196 140 198 120 198C100 198 80 196 64 184C46 170 38 148 38 120Z', fillGradient: 'gFur'),
-  ArtGroup(children: [ArtShape.path('M40 128C36 84 66 58 120 58', strokeGradient: 'gRim', strokeWidth: 4.5, cap: 1, opacity: 0.28), ArtShape.path('M40 128C36 84 66 58 120 58', strokeGradient: 'gRim', strokeWidth: 1.8, cap: 1), ArtShape.oval(98.0, 80.0, 40.0, 15.0, fillGradient: 'gHl', transform: [0.9511, -0.309, 0.309, 0.9511, -19.9249, 34.1991]), ArtShape.oval(64.0, 146.0, 26.0, 20.0, fillGradient: 'gHl', opacity: 0.7), ArtShape.oval(176.0, 146.0, 22.0, 18.0, fillGradient: 'gHl', opacity: 0.35), ArtShape.path('M120 198C150 198 190 190 202 150L202 198Z', fill: 0xFF000000, opacity: 0.28)], clip: 'M38 120C38 80 66 56 120 56C174 56 202 80 202 120C202 148 194 170 176 184C160 196 140 198 120 198C100 198 80 196 64 184C46 170 38 148 38 120Z'),
+  ArtShape.path(
+    'M38 120C38 80 66 56 120 56C174 56 202 80 202 120C202 148 194 170 176 184C160 196 140 198 120 198C100 198 80 196 64 184C46 170 38 148 38 120Z',
+    fillGradient: 'gFur',
+  ),
+  ArtGroup(
+    children: [
+      ArtShape.path(
+        'M40 128C36 84 66 58 120 58',
+        strokeGradient: 'gRim',
+        strokeWidth: 4.5,
+        cap: 1,
+        opacity: 0.28,
+      ),
+      ArtShape.path(
+        'M40 128C36 84 66 58 120 58',
+        strokeGradient: 'gRim',
+        strokeWidth: 1.8,
+        cap: 1,
+      ),
+      ArtShape.oval(
+        98.0,
+        80.0,
+        40.0,
+        15.0,
+        fillGradient: 'gHl',
+        transform: [0.9511, -0.309, 0.309, 0.9511, -19.9249, 34.1991],
+      ),
+      ArtShape.oval(64.0, 146.0, 26.0, 20.0, fillGradient: 'gHl', opacity: 0.7),
+      ArtShape.oval(
+        176.0,
+        146.0,
+        22.0,
+        18.0,
+        fillGradient: 'gHl',
+        opacity: 0.35,
+      ),
+      ArtShape.path(
+        'M120 198C150 198 190 190 202 150L202 198Z',
+        fill: 0xFF000000,
+        opacity: 0.28,
+      ),
+    ],
+    clip: 'M38 120C38 80 66 56 120 56C174 56 202 80 202 120C202 148 194 170 176 184C160 196 140 198 120 198C100 198 80 196 64 184C46 170 38 148 38 120Z',
+  ),
 ];
 
 /// Spiky fur tufts around the head (spooked).
 const List<ArtNode> mascotFurTufts = [
-  ArtShape.path('M40.5 123.0L25.4 116.1L40.5 117.1ZM40.6 114.7L27.0 106.7L41.3 108.9ZM41.5 107.5L20.3 104.5L43.2 99.9ZM43.5 99.3L32.1 87.0L46.0 92.6ZM46.8 91.2L37.6 78.2L49.8 86.1ZM50.5 85.1L32.9 72.9L55.5 79.0ZM56.4 78.3L49.3 57.6L61.0 74.3ZM62.0 73.5L51.0 58.4L68.4 69.4ZM69.7 68.7L58.5 50.8L75.0 66.3ZM76.6 65.5L78.4 44.8L83.3 63.3ZM85.0 62.7L79.4 46.3L90.7 61.3ZM92.5 60.9L98.1 39.0L99.5 59.8ZM100.7 59.6L96.5 38.8L107.9 58.9ZM109.1 58.8L117.2 37.8L116.1 58.5ZM117.6 58.5L125.9 40.2L124.4 58.5ZM125.4 58.5L134.2 43.3L133.3 59.0ZM134.0 59.0L142.5 46.6L141.3 59.9ZM142.5 60.1L153.6 44.0L149.3 61.3ZM151.0 61.7L165.4 42.8L157.0 63.3ZM158.4 63.8L170.5 52.5L165.3 66.3ZM166.0 66.7L180.3 55.7L172.9 70.1ZM173.1 70.2L190.4 60.3L179.8 74.8ZM180.5 75.5L189.6 65.4L185.0 79.7ZM186.3 81.1L205.8 76.1L190.1 86.0ZM191.0 87.3L207.2 86.6L194.3 93.4ZM194.6 93.9L212.4 86.6L197.3 101.6ZM197.3 101.5L218.3 106.9L198.9 109.6ZM198.9 109.6L214.5 108.5L199.6 117.8ZM199.5 117.8L216.2 117.9L199.4 126.1ZM199.4 127.1L219.0 137.2L198.9 133.5ZM198.6 135.6L214.2 145.5L197.7 141.5ZM197.3 143.5L216.1 157.6L195.7 149.8ZM195.2 151.7L207.8 156.1L193.1 157.4ZM192.3 159.2L203.5 173.1L189.4 164.9ZM188.6 166.3L201.3 186.3L184.8 171.8ZM183.5 173.3L189.4 187.0L179.7 177.6ZM178.0 179.1L184.0 198.9L173.4 182.9ZM171.7 184.0L181.7 198.3L166.3 187.2ZM75.7 188.2L68.8 200.5L69.4 184.8ZM69.0 184.6L52.3 193.0L62.3 179.6ZM62.0 179.2L46.1 184.6L57.3 174.3ZM56.2 173.1L43.2 183.9L52.5 168.0ZM51.7 166.7L29.4 168.7L48.3 160.6ZM47.7 159.2L30.9 158.2L45.4 153.3ZM45.0 152.3L28.4 148.7L42.9 144.5ZM42.9 144.4L29.4 145.9L41.5 136.3ZM41.4 135.5L19.8 140.1L40.7 128.8ZM40.6 127.7L21.8 129.2L40.5 119.9Z', fillGradient: 'gFur', strokeGradient: 'gRim', strokeWidth: 0.7),
+  ArtShape.path(
+    'M40.5 123.0L25.4 116.1L40.5 117.1ZM40.6 114.7L27.0 106.7L41.3 108.9ZM41.5 107.5L20.3 104.5L43.2 99.9ZM43.5 99.3L32.1 87.0L46.0 92.6ZM46.8 91.2L37.6 78.2L49.8 86.1ZM50.5 85.1L32.9 72.9L55.5 79.0ZM56.4 78.3L49.3 57.6L61.0 74.3ZM62.0 73.5L51.0 58.4L68.4 69.4ZM69.7 68.7L58.5 50.8L75.0 66.3ZM76.6 65.5L78.4 44.8L83.3 63.3ZM85.0 62.7L79.4 46.3L90.7 61.3ZM92.5 60.9L98.1 39.0L99.5 59.8ZM100.7 59.6L96.5 38.8L107.9 58.9ZM109.1 58.8L117.2 37.8L116.1 58.5ZM117.6 58.5L125.9 40.2L124.4 58.5ZM125.4 58.5L134.2 43.3L133.3 59.0ZM134.0 59.0L142.5 46.6L141.3 59.9ZM142.5 60.1L153.6 44.0L149.3 61.3ZM151.0 61.7L165.4 42.8L157.0 63.3ZM158.4 63.8L170.5 52.5L165.3 66.3ZM166.0 66.7L180.3 55.7L172.9 70.1ZM173.1 70.2L190.4 60.3L179.8 74.8ZM180.5 75.5L189.6 65.4L185.0 79.7ZM186.3 81.1L205.8 76.1L190.1 86.0ZM191.0 87.3L207.2 86.6L194.3 93.4ZM194.6 93.9L212.4 86.6L197.3 101.6ZM197.3 101.5L218.3 106.9L198.9 109.6ZM198.9 109.6L214.5 108.5L199.6 117.8ZM199.5 117.8L216.2 117.9L199.4 126.1ZM199.4 127.1L219.0 137.2L198.9 133.5ZM198.6 135.6L214.2 145.5L197.7 141.5ZM197.3 143.5L216.1 157.6L195.7 149.8ZM195.2 151.7L207.8 156.1L193.1 157.4ZM192.3 159.2L203.5 173.1L189.4 164.9ZM188.6 166.3L201.3 186.3L184.8 171.8ZM183.5 173.3L189.4 187.0L179.7 177.6ZM178.0 179.1L184.0 198.9L173.4 182.9ZM171.7 184.0L181.7 198.3L166.3 187.2ZM75.7 188.2L68.8 200.5L69.4 184.8ZM69.0 184.6L52.3 193.0L62.3 179.6ZM62.0 179.2L46.1 184.6L57.3 174.3ZM56.2 173.1L43.2 183.9L52.5 168.0ZM51.7 166.7L29.4 168.7L48.3 160.6ZM47.7 159.2L30.9 158.2L45.4 153.3ZM45.0 152.3L28.4 148.7L42.9 144.5ZM42.9 144.4L29.4 145.9L41.5 136.3ZM41.4 135.5L19.8 140.1L40.7 128.8ZM40.6 127.7L21.8 129.2L40.5 119.9Z',
+    fillGradient: 'gFur',
+    strokeGradient: 'gRim',
+    strokeWidth: 0.7,
+  ),
 ];
 
 /// White blaze, muzzle and whisker dots.
 const List<ArtNode> mascotMuzzle = [
-  ArtShape.path('M114 62C117 60 123 60 126 62L131 108C152 114 170 134 164 158C160 176 144 190 120 190C96 190 80 176 76 158C70 134 88 114 109 108Z', stroke: 0xFF55626F, strokeWidth: 5.0, join: 1, opacity: 0.35),
-  ArtShape.path('M114 62C117 60 123 60 126 62L131 108C152 114 170 134 164 158C160 176 144 190 120 190C96 190 80 176 76 158C70 134 88 114 109 108Z', fillGradient: 'gWhite'),
+  ArtShape.path(
+    'M114 62C117 60 123 60 126 62L131 108C152 114 170 134 164 158C160 176 144 190 120 190C96 190 80 176 76 158C70 134 88 114 109 108Z',
+    stroke: 0xFF55626F,
+    strokeWidth: 5.0,
+    join: 1,
+    opacity: 0.35,
+  ),
+  ArtShape.path(
+    'M114 62C117 60 123 60 126 62L131 108C152 114 170 134 164 158C160 176 144 190 120 190C96 190 80 176 76 158C70 134 88 114 109 108Z',
+    fillGradient: 'gWhite',
+  ),
   ArtShape.oval(102.0, 160.0, 17.0, 13.0, fillGradient: 'gHlW', opacity: 0.55),
   ArtShape.oval(138.0, 160.0, 17.0, 13.0, fillGradient: 'gHlW', opacity: 0.4),
   ArtShape.oval(96.0, 158.0, 1.2, 1.2, fill: 0xFF7C7468, opacity: 0.45),
@@ -329,51 +1536,93 @@ const List<ArtNode> mascotMuzzle = [
 
 /// Nose.
 const List<ArtNode> mascotNose = [
-  ArtGroup(children: [ArtShape.path('M100.0 130.0H121.0V162.0H100.0Z', fillGradient: 'gNose'), ArtShape.path('M120.0 130.0H134.0V162.0H120.0Z', fillGradient: 'gNoseDark')], clip: 'M107 138Q120 133 133 138Q131 150 120 157Q109 150 107 138Z'),
-  ArtShape.path('M107 138Q120 133 133 138Q131 150 120 157Q109 150 107 138Z', stroke: 0xFF7A3F49, strokeWidth: 1.0, opacity: 0.55),
+  ArtGroup(
+    children: [
+      ArtShape.path('M100.0 130.0H121.0V162.0H100.0Z', fillGradient: 'gNose'),
+      ArtShape.path(
+        'M120.0 130.0H134.0V162.0H120.0Z',
+        fillGradient: 'gNoseDark',
+      ),
+    ],
+    clip: 'M107 138Q120 133 133 138Q131 150 120 157Q109 150 107 138Z',
+  ),
+  ArtShape.path(
+    'M107 138Q120 133 133 138Q131 150 120 157Q109 150 107 138Z',
+    stroke: 0xFF7A3F49,
+    strokeWidth: 1.0,
+    opacity: 0.55,
+  ),
   ArtShape.oval(114.0, 138.0, 4.0, 1.6, fill: 0xFFFFFFFF, opacity: 0.6),
 ];
 
-/// Closed mouth (idle, curious).
+/// Closed mouth (idle, curious, done, celebration).
 const List<ArtNode> mascotMouthClosed = [
-  ArtShape.path('M120 157V162M120 162C117 169 108 171 102 165M120 162C123 169 132 171 138 165', stroke: 0xFF1B1418, strokeWidth: 2.4, cap: 1, join: 1),
-];
-
-/// Open mouth (done).
-const List<ArtNode> mascotMouthOpen = [
-  ArtShape.path('M120 157V162', fill: 0xFF000000, stroke: 0xFF1B1418, strokeWidth: 2.4, cap: 1),
-  ArtShape.path('M107 163Q120 168 133 163Q130 180 120 181Q110 180 107 163Z', fill: 0xFF2A1218, stroke: 0xFF1B1418, strokeWidth: 2.2, join: 1),
-  ArtGroup(children: [ArtShape.oval(120.0, 177.0, 8.0, 6.0, fillGradient: 'gTongue'), ArtShape.path('M120 172V180', fill: 0xFF000000, stroke: 0xFF9C4450, strokeWidth: 0.9, opacity: 0.6)], clip: 'M107 163Q120 168 133 163Q130 180 120 181Q110 180 107 163Z'),
-  ArtShape.path('M106 162C104 163 103 165 103 166M134 162C136 163 137 165 137 166', stroke: 0xFF1B1418, strokeWidth: 2.0, cap: 1),
-];
-
-/// Wide open mouth (celebration).
-const List<ArtNode> mascotMouthOpenBig = [
-  ArtShape.path('M120 157V162', fill: 0xFF000000, stroke: 0xFF1B1418, strokeWidth: 2.4, cap: 1),
-  ArtShape.path('M105 163Q120 168 135 163Q132 186 120 187Q108 186 105 163Z', fill: 0xFF2A1218, stroke: 0xFF1B1418, strokeWidth: 2.2, join: 1),
-  ArtGroup(children: [ArtShape.oval(120.0, 183.0, 8.0, 6.0, fillGradient: 'gTongue'), ArtShape.path('M120 178V186', fill: 0xFF000000, stroke: 0xFF9C4450, strokeWidth: 0.9, opacity: 0.6)], clip: 'M105 163Q120 168 135 163Q132 186 120 187Q108 186 105 163Z'),
-  ArtShape.path('M104 162C102 163 101 165 101 166M136 162C138 163 139 165 139 166', stroke: 0xFF1B1418, strokeWidth: 2.0, cap: 1),
+  ArtShape.path(
+    'M120 157V162M120 162C117 169 108 171 102 165M120 162C123 169 132 171 138 165',
+    stroke: 0xFF1B1418,
+    strokeWidth: 2.4,
+    cap: 1,
+    join: 1,
+  ),
 ];
 
 /// Small o (spooked).
 const List<ArtNode> mascotMouthTiny = [
-  ArtShape.path('M120 157V162', fill: 0xFF000000, stroke: 0xFF1B1418, strokeWidth: 2.4, cap: 1),
-  ArtShape.oval(120.0, 169.0, 4.6, 5.6, fill: 0xFF2A1218, stroke: 0xFF1B1418, strokeWidth: 1.8),
+  ArtShape.path(
+    'M120 157V162',
+    fill: 0xFF000000,
+    stroke: 0xFF1B1418,
+    strokeWidth: 2.4,
+    cap: 1,
+  ),
+  ArtShape.oval(
+    120.0,
+    169.0,
+    4.6,
+    5.6,
+    fill: 0xFF2A1218,
+    stroke: 0xFF1B1418,
+    strokeWidth: 1.8,
+  ),
   ArtShape.oval(120.0, 172.0, 2.6, 2.0, fillGradient: 'gTongue'),
 ];
 
 /// Whiskers of the left side; pivot of the whole group is (98, 162).
 const List<ArtWhisker> mascotWhiskersLeft = [
-  ArtWhisker('M98.3 157.0L93.8 155.6L89.3 154.2L84.8 152.9L80.2 151.7L75.7 150.6L71.2 149.5L66.6 148.6L62.1 147.6L57.6 146.8L53.1 146.0L48.6 145.3L44.1 144.7L39.5 144.1L35.0 143.6L30.5 143.2L26.0 142.9L26.0 143.1L30.5 143.6L35.0 144.2L39.5 144.8L43.9 145.5L48.4 146.2L52.9 147.0L57.4 147.9L61.9 148.9L66.4 149.9L70.8 151.0L75.3 152.2L79.8 153.4L84.2 154.7L88.7 156.1L93.2 157.5L97.7 159.0Z', 98.0, 158.0),
-  ArtWhisker('M98.0 160.9L93.2 161.1L88.5 161.3L83.7 161.5L79.0 161.6L74.2 161.8L69.5 162.0L64.7 162.2L60.0 162.4L55.2 162.6L50.5 162.7L45.7 162.9L41.0 163.1L36.2 163.3L31.5 163.5L26.7 163.7L22.0 163.9L22.0 164.1L26.8 164.1L31.5 164.0L36.3 164.0L41.0 163.9L45.8 163.8L50.5 163.8L55.3 163.7L60.0 163.6L64.8 163.6L69.5 163.5L74.3 163.4L79.0 163.4L83.8 163.3L88.5 163.2L93.3 163.1L98.0 163.1Z', 98.0, 162.0),
-  ArtWhisker('M98.7 165.0L94.3 166.5L90.0 168.0L85.6 169.5L81.3 170.9L77.0 172.3L72.7 173.7L68.4 175.1L64.1 176.4L59.8 177.7L55.5 178.9L51.2 180.2L47.0 181.4L42.7 182.5L38.5 183.7L34.2 184.8L30.0 185.9L30.0 186.1L34.3 185.2L38.6 184.2L42.9 183.2L47.2 182.1L51.5 181.0L55.8 179.9L60.1 178.8L64.4 177.6L68.8 176.4L73.1 175.1L77.5 173.9L81.8 172.6L86.2 171.2L90.6 169.9L95.0 168.4L99.3 167.0Z', 99.0, 166.0),
+  ArtWhisker(
+    'M98.3 157.0L93.8 155.6L89.3 154.2L84.8 152.9L80.2 151.7L75.7 150.6L71.2 149.5L66.6 148.6L62.1 147.6L57.6 146.8L53.1 146.0L48.6 145.3L44.1 144.7L39.5 144.1L35.0 143.6L30.5 143.2L26.0 142.9L26.0 143.1L30.5 143.6L35.0 144.2L39.5 144.8L43.9 145.5L48.4 146.2L52.9 147.0L57.4 147.9L61.9 148.9L66.4 149.9L70.8 151.0L75.3 152.2L79.8 153.4L84.2 154.7L88.7 156.1L93.2 157.5L97.7 159.0Z',
+    98.0,
+    158.0,
+  ),
+  ArtWhisker(
+    'M98.0 160.9L93.2 161.1L88.5 161.3L83.7 161.5L79.0 161.6L74.2 161.8L69.5 162.0L64.7 162.2L60.0 162.4L55.2 162.6L50.5 162.7L45.7 162.9L41.0 163.1L36.2 163.3L31.5 163.5L26.7 163.7L22.0 163.9L22.0 164.1L26.8 164.1L31.5 164.0L36.3 164.0L41.0 163.9L45.8 163.8L50.5 163.8L55.3 163.7L60.0 163.6L64.8 163.6L69.5 163.5L74.3 163.4L79.0 163.4L83.8 163.3L88.5 163.2L93.3 163.1L98.0 163.1Z',
+    98.0,
+    162.0,
+  ),
+  ArtWhisker(
+    'M98.7 165.0L94.3 166.5L90.0 168.0L85.6 169.5L81.3 170.9L77.0 172.3L72.7 173.7L68.4 175.1L64.1 176.4L59.8 177.7L55.5 178.9L51.2 180.2L47.0 181.4L42.7 182.5L38.5 183.7L34.2 184.8L30.0 185.9L30.0 186.1L34.3 185.2L38.6 184.2L42.9 183.2L47.2 182.1L51.5 181.0L55.8 179.9L60.1 178.8L64.4 177.6L68.8 176.4L73.1 175.1L77.5 173.9L81.8 172.6L86.2 171.2L90.6 169.9L95.0 168.4L99.3 167.0Z',
+    99.0,
+    166.0,
+  ),
 ];
 
 /// Whiskers of the right side; pivot of the whole group is (142, 162).
 const List<ArtWhisker> mascotWhiskersRight = [
-  ArtWhisker('M142.3 159.0L146.8 157.5L151.3 156.1L155.8 154.7L160.2 153.4L164.7 152.2L169.2 151.0L173.6 149.9L178.1 148.9L182.6 147.9L187.1 147.0L191.6 146.2L196.1 145.5L200.5 144.8L205.0 144.2L209.5 143.6L214.0 143.1L214.0 142.9L209.5 143.2L205.0 143.6L200.5 144.1L195.9 144.7L191.4 145.3L186.9 146.0L182.4 146.8L177.9 147.6L173.4 148.6L168.8 149.5L164.3 150.6L159.8 151.7L155.2 152.9L150.7 154.2L146.2 155.6L141.7 157.0Z', 142.0, 158.0),
-  ArtWhisker('M142.0 163.1L146.7 163.1L151.5 163.2L156.2 163.3L161.0 163.4L165.7 163.4L170.5 163.5L175.2 163.6L180.0 163.6L184.7 163.7L189.5 163.8L194.2 163.8L199.0 163.9L203.7 164.0L208.5 164.0L213.2 164.1L218.0 164.1L218.0 163.9L213.3 163.7L208.5 163.5L203.8 163.3L199.0 163.1L194.3 162.9L189.5 162.7L184.8 162.6L180.0 162.4L175.3 162.2L170.5 162.0L165.8 161.8L161.0 161.6L156.3 161.5L151.5 161.3L146.8 161.1L142.0 160.9Z', 142.0, 162.0),
-  ArtWhisker('M140.7 167.0L145.0 168.4L149.4 169.9L153.8 171.2L158.2 172.6L162.5 173.9L166.9 175.1L171.2 176.4L175.6 177.6L179.9 178.8L184.2 179.9L188.5 181.0L192.8 182.1L197.1 183.2L201.4 184.2L205.7 185.2L210.0 186.1L210.0 185.9L205.8 184.8L201.5 183.7L197.3 182.5L193.0 181.4L188.8 180.2L184.5 178.9L180.2 177.7L175.9 176.4L171.6 175.1L167.3 173.7L163.0 172.3L158.7 170.9L154.4 169.5L150.0 168.0L145.7 166.5L141.3 165.0Z', 141.0, 166.0),
+  ArtWhisker(
+    'M142.3 159.0L146.8 157.5L151.3 156.1L155.8 154.7L160.2 153.4L164.7 152.2L169.2 151.0L173.6 149.9L178.1 148.9L182.6 147.9L187.1 147.0L191.6 146.2L196.1 145.5L200.5 144.8L205.0 144.2L209.5 143.6L214.0 143.1L214.0 142.9L209.5 143.2L205.0 143.6L200.5 144.1L195.9 144.7L191.4 145.3L186.9 146.0L182.4 146.8L177.9 147.6L173.4 148.6L168.8 149.5L164.3 150.6L159.8 151.7L155.2 152.9L150.7 154.2L146.2 155.6L141.7 157.0Z',
+    142.0,
+    158.0,
+  ),
+  ArtWhisker(
+    'M142.0 163.1L146.7 163.1L151.5 163.2L156.2 163.3L161.0 163.4L165.7 163.4L170.5 163.5L175.2 163.6L180.0 163.6L184.7 163.7L189.5 163.8L194.2 163.8L199.0 163.9L203.7 164.0L208.5 164.0L213.2 164.1L218.0 164.1L218.0 163.9L213.3 163.7L208.5 163.5L203.8 163.3L199.0 163.1L194.3 162.9L189.5 162.7L184.8 162.6L180.0 162.4L175.3 162.2L170.5 162.0L165.8 161.8L161.0 161.6L156.3 161.5L151.5 161.3L146.8 161.1L142.0 160.9Z',
+    142.0,
+    162.0,
+  ),
+  ArtWhisker(
+    'M140.7 167.0L145.0 168.4L149.4 169.9L153.8 171.2L158.2 172.6L162.5 173.9L166.9 175.1L171.2 176.4L175.6 177.6L179.9 178.8L184.2 179.9L188.5 181.0L192.8 182.1L197.1 183.2L201.4 184.2L205.7 185.2L210.0 186.1L210.0 185.9L205.8 184.8L201.5 183.7L197.3 182.5L193.0 181.4L188.8 180.2L184.5 178.9L180.2 177.7L175.9 176.4L171.6 175.1L167.3 173.7L163.0 172.3L158.7 170.9L154.4 169.5L150.0 168.0L145.7 166.5L141.3 165.0Z',
+    141.0,
+    166.0,
+  ),
 ];
 
 /// Whisker fill (colour, opacity).
@@ -383,23 +1632,35 @@ const double mascotWhiskerOpacity = 0.96;
 /// Resting left paw.
 const List<ArtNode> mascotPawLeft = [
   ArtShape.oval(84.0, 224.0, 30.0, 8.0, fillGradient: 'gShadow', opacity: 0.8),
-  ArtShape.path('M63 214C61 200 72 195 84 195C96 195 107 200 105 214C104 221 94 223 84 223C74 223 64 221 63 214Z', fillGradient: 'gPaw'),
-  ArtShape.path('M78 205V215M90 205V215', fill: 0xFF000000, stroke: 0xFF9B9384, strokeWidth: 1.5, cap: 1, opacity: 0.7),
+  ArtShape.path(
+    'M63 214C61 200 72 195 84 195C96 195 107 200 105 214C104 221 94 223 84 223C74 223 64 221 63 214Z',
+    fillGradient: 'gPaw',
+  ),
+  ArtShape.path(
+    'M78 205V215M90 205V215',
+    fill: 0xFF000000,
+    stroke: 0xFF9B9384,
+    strokeWidth: 1.5,
+    cap: 1,
+    opacity: 0.7,
+  ),
   ArtShape.oval(78.0, 200.0, 9.0, 4.0, fillGradient: 'gHlW', opacity: 0.6),
 ];
 
 /// Resting right paw.
 const List<ArtNode> mascotPawRight = [
   ArtShape.oval(156.0, 224.0, 30.0, 8.0, fillGradient: 'gShadow', opacity: 0.8),
-  ArtShape.path('M135 214C133 200 144 195 156 195C168 195 179 200 177 214C176 221 166 223 156 223C146 223 136 221 135 214Z', fillGradient: 'gPaw'),
-  ArtShape.path('M150 205V215M162 205V215', fill: 0xFF000000, stroke: 0xFF9B9384, strokeWidth: 1.5, cap: 1, opacity: 0.7),
+  ArtShape.path(
+    'M135 214C133 200 144 195 156 195C168 195 179 200 177 214C176 221 166 223 156 223C146 223 136 221 135 214Z',
+    fillGradient: 'gPaw',
+  ),
+  ArtShape.path(
+    'M150 205V215M162 205V215',
+    fill: 0xFF000000,
+    stroke: 0xFF9B9384,
+    strokeWidth: 1.5,
+    cap: 1,
+    opacity: 0.7,
+  ),
   ArtShape.oval(150.0, 200.0, 9.0, 4.0, fillGradient: 'gHlW', opacity: 0.6),
-];
-
-/// Raised right paw with arm and toe beans (celebration).
-const List<ArtNode> mascotPawRaised = [
-  ArtShape.path('M170 242C190 228 198 210 198 190', stroke: 0xFF9DB4CA, strokeWidth: 31.0, cap: 1, opacity: 0.6),
-  ArtShape.path('M170 242C190 228 198 210 198 190', stroke: 0xFF07090C, strokeWidth: 28.0, cap: 1),
-  ArtShape.path('M170 242C190 228 198 210 198 190', stroke: 0xFF1E2833, strokeWidth: 21.0, cap: 1),
-  ArtGroup(children: [ArtShape.path('M-20 4C-22 -14 -12 -22 0 -22C12 -22 22 -14 20 4C19 15 10 20 0 20C-10 20 -19 15 -20 4Z', fill: 0xFF8A9AAA, opacity: 0.5, transform: [1.08, 0.0, 0.0, 1.08, 0.0, 0.0]), ArtShape.path('M-20 4C-22 -14 -12 -22 0 -22C12 -22 22 -14 20 4C19 15 10 20 0 20C-10 20 -19 15 -20 4Z', fillGradient: 'gPaw'), ArtShape.oval(0.0, 8.0, 8.5, 6.4, fillGradient: 'gNose'), ArtShape.oval(-11.0, -2.0, 3.3, 4.0, fillGradient: 'gNose'), ArtShape.oval(-4.0, -7.0, 3.2, 4.0, fillGradient: 'gNose'), ArtShape.oval(4.0, -7.0, 3.2, 4.0, fillGradient: 'gNose'), ArtShape.oval(11.0, -2.0, 3.3, 4.0, fillGradient: 'gNose')], transform: [0.9408, 0.1322, -0.1322, 0.9408, 198.0, 176.0]),
 ];

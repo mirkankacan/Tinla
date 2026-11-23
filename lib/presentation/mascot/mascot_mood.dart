@@ -10,10 +10,10 @@ enum MascotMood {
   /// A pitch is detected: head tilt, one ear forward, wider pupils.
   curious,
 
-  /// A string just became done: happy face, ears up.
+  /// A string just became done: a slow blink held, ears and whiskers forward.
   done,
 
-  /// Every string of the tuning is done: happy arcs and a raised paw.
+  /// Every string of the tuning is done: eyes shut, purring, paws kneading.
   celebration,
 
   /// A reading far out of tune: fur on end, puffed tail, round pupils.

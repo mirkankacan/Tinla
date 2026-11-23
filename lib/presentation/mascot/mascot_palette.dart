@@ -29,10 +29,4 @@ abstract final class MascotPalette {
 
   /// Eye gloss (the two catchlights).
   static const gloss = Color(0xFFFFFFFF);
-
-  /// Closed happy eye: dark stroke.
-  static const closedArc = Color(0xFF05080B);
-
-  /// Closed happy eye: rim light above the stroke.
-  static const closedArcRim = Color(0xFFA9BFD4);
 }

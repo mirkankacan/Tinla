@@ -145,12 +145,9 @@ class MascotRig {
     muzzle = _compileAll(mascotMuzzle);
     nose = _compileAll(mascotNose);
     mouthClosed = _compileAll(mascotMouthClosed);
-    mouthOpen = _compileAll(mascotMouthOpen);
-    mouthOpenBig = _compileAll(mascotMouthOpenBig);
     mouthTiny = _compileAll(mascotMouthTiny);
     pawLeft = _compileAll(mascotPawLeft);
     pawRight = _compileAll(mascotPawRight);
-    pawRaised = _compileAll(mascotPawRaised);
     whiskersLeft = _whiskers(mascotWhiskersLeft);
     whiskersRight = _whiskers(mascotWhiskersRight);
     whiskerPaint = Paint()
@@ -193,12 +190,9 @@ class MascotRig {
       muzzle,
       nose,
       mouthClosed,
-      mouthOpen,
-      mouthOpenBig,
       mouthTiny,
       pawLeft,
-      pawRight,
-      pawRaised;
+      pawRight;
 
   /// Whiskers of each side.
   late final List<RigWhisker> whiskersLeft, whiskersRight;

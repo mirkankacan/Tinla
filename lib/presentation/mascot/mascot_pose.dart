@@ -1,6 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'mascot_mood.dart';
+import 'mascot_purr_motion.dart';
 
 /// Time the cat takes to go into a mood.
 const mascotEnterDuration = Duration(milliseconds: 200);
@@ -17,6 +18,10 @@ const mascotPupilSlit = 3.6;
 /// Pupil width when fully dilated.
 const mascotPupilRound = 12.4;
 
+/// Time of the slow blink into or out of the done pose (idle, half lidded,
+/// nearly closed).
+const mascotSlowBlinkDuration = Duration(milliseconds: 350);
+
 /// The parameters that describe one look of the cat.
 ///
 /// Every field is a plain number the painter turns into transforms and
@@ -27,9 +32,10 @@ const mascotPupilRound = 12.4;
 /// Some parts follow a single field instead of having their own: the ears
 /// back, the whisker fan, the small "o" mouth, the bigger eyes and the lifted
 /// head follow [tuftPop]; the ears forward and the right eye's half furrow of
-/// the curious look follow [curiosity]; the open mouth, brighter gloss, higher
-/// ears and spread whiskers follow [happy]; the closed arcs, the open mouth
-/// and the raised paw follow [celebrate].
+/// the curious look follow [curiosity]; the lids and pupils of the slow blink
+/// follow [slowBlink]; the closed eyes follow [purr]; the forward ears and
+/// whiskers of a content cat follow [relaxed]. The mouth never changes with
+/// the happy reactions.
 class MascotPose {
   /// Creates a pose; everything defaults to the calm idle look.
   const MascotPose({
@@ -37,11 +43,17 @@ class MascotPose {
     this.furrowRight = 0,
     this.pupilDilation = 0,
     this.tuftPop = 0,
-    this.happy = 0,
-    this.celebrate = 0,
+    this.slowBlink = 0,
+    this.purr = 0,
+    this.relaxed = 0,
     this.curiosity = 0,
     this.headTilt = 0,
+    this.headShiftX = 0,
+    this.headShiftY = 0,
     this.tailWag = 0,
+    this.bodyPulse = 0,
+    this.pawLiftLeft = 0,
+    this.pawLiftRight = 0,
     this.blink = 0,
     this.earTwitchLeft = 0,
     this.earTwitchRight = 0,
@@ -66,11 +78,16 @@ class MascotPose {
   /// 0..1: fur tufts scale up about the head centre, the tail puffs.
   final double tuftPop;
 
-  /// 0..1: arched happy lids, open mouth.
-  final double happy;
+  /// 0 idle lids .. 0.5 half lidded .. 1 nearly closed with a sliver of
+  /// green (the held slow blink), the pupils softening on the way.
+  final double slowBlink;
 
-  /// 0..1: closed happy arcs, raised paw.
-  final double celebrate;
+  /// 0..1: eyes closed (a gently sagging arc); also the weight of the purr
+  /// loop.
+  final double purr;
+
+  /// 0..1: ears and whiskers lean forward, the content cat.
+  final double relaxed;
 
   /// 0..1: ear forward, wider eyes, tail up a little.
   final double curiosity;
@@ -78,8 +95,23 @@ class MascotPose {
   /// Head tilt in degrees (positive turns clockwise).
   final double headTilt;
 
-  /// Tail rotation in degrees in the art's frame (-12 up .. +5 down).
+  /// Head offset in art units (positive right).
+  final double headShiftX;
+
+  /// Head offset in art units (positive down).
+  final double headShiftY;
+
+  /// Tail rotation in degrees in the art's frame (-12 up .. +12 down).
   final double tailWag;
+
+  /// Extra body scale about the chest (0.025 is 2.5 % bigger).
+  final double bodyPulse;
+
+  /// Left paw lift in art units (kneading).
+  final double pawLiftLeft;
+
+  /// Right paw lift in art units (kneading).
+  final double pawLiftRight;
 
   /// 0 open .. 1 closed upper lid.
   final double blink;
@@ -111,11 +143,30 @@ class MascotPose {
     tailWag: 4,
   );
 
-  /// A string just became done.
-  static const done = MascotPose(happy: 1, pupilDilation: 0.32, tailWag: -6);
+  /// A string just became done: the slow blink held, ears forward.
+  static const done = MascotPose(
+    slowBlink: 1,
+    relaxed: 1,
+    tailWag: 8,
+    headShiftX: -2,
+    headShiftY: 2,
+    headTilt: -2,
+    bodyPulse: 0.01,
+  );
 
-  /// Every string is done.
-  static const celebration = MascotPose(celebrate: 1, headTilt: -4, tailWag: 3);
+  /// Every string is done: the purr. This is the static frame (chest in, left
+  /// paw kneading) that reduce motion holds; the purr loop replaces the body,
+  /// paw, head and tail values around it.
+  static const celebration = MascotPose(
+    purr: 1,
+    relaxed: 1,
+    bodyPulse: 0.025,
+    pawLiftLeft: 7,
+    headShiftX: -4,
+    headShiftY: 3,
+    headTilt: -4,
+    tailWag: 5,
+  );
 
   /// Far out of tune.
   static const spooked = MascotPose(
@@ -138,6 +189,9 @@ class MascotPose {
   static Duration durationFor(MascotMood from, MascotMood to) {
     if (to == MascotMood.spooked) return mascotSpookedInDuration;
     if (from == MascotMood.spooked) return mascotSpookedOutDuration;
+    if (to == MascotMood.done || from == MascotMood.done) {
+      return mascotSlowBlinkDuration;
+    }
     return mascotEnterDuration;
   }
 
@@ -147,11 +201,17 @@ class MascotPose {
     double? furrowRight,
     double? pupilDilation,
     double? tuftPop,
-    double? happy,
-    double? celebrate,
+    double? slowBlink,
+    double? purr,
+    double? relaxed,
     double? curiosity,
     double? headTilt,
+    double? headShiftX,
+    double? headShiftY,
     double? tailWag,
+    double? bodyPulse,
+    double? pawLiftLeft,
+    double? pawLiftRight,
     double? blink,
     double? earTwitchLeft,
     double? earTwitchRight,
@@ -163,11 +223,17 @@ class MascotPose {
     furrowRight: furrowRight ?? this.furrowRight,
     pupilDilation: pupilDilation ?? this.pupilDilation,
     tuftPop: tuftPop ?? this.tuftPop,
-    happy: happy ?? this.happy,
-    celebrate: celebrate ?? this.celebrate,
+    slowBlink: slowBlink ?? this.slowBlink,
+    purr: purr ?? this.purr,
+    relaxed: relaxed ?? this.relaxed,
     curiosity: curiosity ?? this.curiosity,
     headTilt: headTilt ?? this.headTilt,
+    headShiftX: headShiftX ?? this.headShiftX,
+    headShiftY: headShiftY ?? this.headShiftY,
     tailWag: tailWag ?? this.tailWag,
+    bodyPulse: bodyPulse ?? this.bodyPulse,
+    pawLiftLeft: pawLiftLeft ?? this.pawLiftLeft,
+    pawLiftRight: pawLiftRight ?? this.pawLiftRight,
     blink: blink ?? this.blink,
     earTwitchLeft: earTwitchLeft ?? this.earTwitchLeft,
     earTwitchRight: earTwitchRight ?? this.earTwitchRight,
@@ -184,11 +250,17 @@ class MascotPose {
       furrowRight: mix(a.furrowRight, b.furrowRight),
       pupilDilation: mix(a.pupilDilation, b.pupilDilation),
       tuftPop: mix(a.tuftPop, b.tuftPop),
-      happy: mix(a.happy, b.happy),
-      celebrate: mix(a.celebrate, b.celebrate),
+      slowBlink: mix(a.slowBlink, b.slowBlink),
+      purr: mix(a.purr, b.purr),
+      relaxed: mix(a.relaxed, b.relaxed),
       curiosity: mix(a.curiosity, b.curiosity),
       headTilt: mix(a.headTilt, b.headTilt),
+      headShiftX: mix(a.headShiftX, b.headShiftX),
+      headShiftY: mix(a.headShiftY, b.headShiftY),
       tailWag: mix(a.tailWag, b.tailWag),
+      bodyPulse: mix(a.bodyPulse, b.bodyPulse),
+      pawLiftLeft: mix(a.pawLiftLeft, b.pawLiftLeft),
+      pawLiftRight: mix(a.pawLiftRight, b.pawLiftRight),
       blink: mix(a.blink, b.blink),
       earTwitchLeft: mix(a.earTwitchLeft, b.earTwitchLeft),
       earTwitchRight: mix(a.earTwitchRight, b.earTwitchRight),
@@ -209,6 +281,22 @@ class MascotPose {
     lookY: lookY + motion.lookY,
   );
 
+  /// Blends the purr loop [purring] into this pose by [purr]: the body, paws,
+  /// head and tail follow the loop as the eyes close, and ease back to the
+  /// pose's own values as they open.
+  MascotPose withPurr(MascotPurr purring) {
+    double mix(double own, double loop) => lerpDouble(own, loop, purr)!;
+    return copyWith(
+      bodyPulse: mix(bodyPulse, purring.bodyPulse),
+      pawLiftLeft: mix(pawLiftLeft, purring.pawLiftLeft),
+      pawLiftRight: mix(pawLiftRight, purring.pawLiftRight),
+      headShiftX: mix(headShiftX, purring.headShiftX),
+      headShiftY: mix(headShiftY, purring.headShiftY),
+      headTilt: mix(headTilt, purring.headTilt),
+      tailWag: mix(tailWag, purring.tailWag),
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is MascotPose &&
@@ -216,11 +304,17 @@ class MascotPose {
       other.furrowRight == furrowRight &&
       other.pupilDilation == pupilDilation &&
       other.tuftPop == tuftPop &&
-      other.happy == happy &&
-      other.celebrate == celebrate &&
+      other.slowBlink == slowBlink &&
+      other.purr == purr &&
+      other.relaxed == relaxed &&
       other.curiosity == curiosity &&
       other.headTilt == headTilt &&
+      other.headShiftX == headShiftX &&
+      other.headShiftY == headShiftY &&
       other.tailWag == tailWag &&
+      other.bodyPulse == bodyPulse &&
+      other.pawLiftLeft == pawLiftLeft &&
+      other.pawLiftRight == pawLiftRight &&
       other.blink == blink &&
       other.earTwitchLeft == earTwitchLeft &&
       other.earTwitchRight == earTwitchRight &&
@@ -229,23 +323,29 @@ class MascotPose {
       other.lookY == lookY;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     furrowLeft,
     furrowRight,
     pupilDilation,
     tuftPop,
-    happy,
-    celebrate,
+    slowBlink,
+    purr,
+    relaxed,
     curiosity,
     headTilt,
+    headShiftX,
+    headShiftY,
     tailWag,
+    bodyPulse,
+    pawLiftLeft,
+    pawLiftRight,
     blink,
     earTwitchLeft,
     earTwitchRight,
     breath,
     lookX,
     lookY,
-  );
+  ]);
 }
 
 /// The idle micro animation values at one instant.

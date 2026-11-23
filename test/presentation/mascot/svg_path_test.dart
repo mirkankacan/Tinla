@@ -93,8 +93,6 @@ void main() {
         mascotFace,
         mascotMuzzle,
         mascotNose,
-        mascotMouthOpen,
-        mascotPawRaised,
         mascotFurTufts,
         mascotCheekTufts,
       ];

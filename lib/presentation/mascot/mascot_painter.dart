@@ -7,8 +7,10 @@ import 'mascot_palette.dart';
 import 'mascot_pose.dart';
 import 'mascot_rig.dart';
 
-/// Art-space view of the calm bust (mockup viewBox `26 4 242 222`).
-const mascotCalmView = Rect.fromLTWH(26, 4, 242, 222);
+/// Art-space view of the calm bust. Wider than the mockup's `26 4 242 222`
+/// (`14 4 256 222`) so the tail tip and the head bumps of the happy reactions
+/// are not clipped.
+const mascotCalmView = Rect.fromLTWH(14, 4, 256, 222);
 
 /// Art-space view that also holds the tufts (`4 -18 278 246`).
 const mascotLooseView = Rect.fromLTWH(4, -18, 278, 246);
@@ -42,12 +44,12 @@ const _lidBandPerFurrow = 5.0;
 const _furrowedLidEdge = -5.5;
 const _blinkedLidEdge = 14.0;
 const _noLowerLid = 26.0;
-const _happyGloss = 1.45;
+const _bodyPivot = Offset(120, 215);
 const _breathBodyShare = 1.0;
-const _celebrateClosesAt = 0.5;
-const _mouthSwitchAt = 0.5;
-const _rightPawHiddenAt = 0.5;
-const _raisedPawRise = 50.0;
+const _outlineWidth = 2.0;
+const _closedOutlineWidth = 1.2;
+const _eyeClosedAt = 0.95;
+const _earScaleYForward = 0.05;
 
 /// Lid edge control points: (edge y, control y) for the upper and lower lid.
 typedef _Lids = ({double upper, double upperK, double lower, double lowerK});
@@ -55,7 +57,17 @@ typedef _Lids = ({double upper, double upperK, double lower, double lowerK});
 const _calmLids = (upper: -9.0, upperK: -8.0, lower: 16.0, lowerK: 13.0);
 const _openLids = (upper: -13.0, upperK: -13.0, lower: 18.0, lowerK: 16.0);
 const _wideLids = (upper: -20.0, upperK: -20.0, lower: 26.0, lowerK: 26.0);
-const _happyLids = (upper: -5.0, upperK: -17.0, lower: 13.0, lowerK: 6.0);
+
+/// The slow blink: half lidded, then nearly closed with a sliver of green.
+const _halfLids = (upper: -3.0, upperK: 2.0, lower: 11.0, lowerK: 9.0);
+const _softLids = (upper: 0.0, upperK: 5.0, lower: 6.0, lowerK: 8.0);
+
+/// Eyes shut (purr): the lids meet in a gently sagging arc.
+const _shutLids = (upper: 1.0, upperK: 7.0, lower: 1.0, lowerK: 7.0);
+
+/// Pupil radii (x, y) of the slow blink frames.
+const _halfPupil = (5.2, 10.0);
+const _softPupil = (6.0, 9.0);
 
 /// Dilation at which the eye is "open" (the curious look); beyond it the lids
 /// keep opening toward wide.
@@ -67,27 +79,11 @@ final _almond = Path()
   ..cubicTo(12, 14, -12, 14, -16, 1)
   ..close();
 
-final _closedArc = Path()
-  ..moveTo(-15, 14)
-  ..quadraticBezierTo(0, -5, 15, 14);
-
-final _closedArcPaint = Paint()
-  ..color = MascotPalette.closedArc
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 6
-  ..strokeCap = StrokeCap.round;
-
-final _closedArcRimPaint = Paint()
-  ..color = MascotPalette.closedArcRim.withValues(alpha: 0.7)
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 1.6
-  ..strokeCap = StrokeCap.round;
-
 final _eyeGroundPaint = Paint()..color = MascotPalette.eyeGround;
 final _eyeOutlinePaint = Paint()
   ..color = MascotPalette.eyeOutline
   ..style = PaintingStyle.stroke
-  ..strokeWidth = 2;
+  ..strokeWidth = _outlineWidth;
 final _irisRingPaint = Paint()
   ..color = MascotPalette.irisRing.withValues(alpha: 0.5)
   ..style = PaintingStyle.stroke
@@ -122,7 +118,21 @@ class MascotEyeGeometry {
             _wideLids,
             (dilation - _openAtDilation) / (1 - _openAtDilation),
           );
-    lids = _lerpLids(lids, _happyLids, pose.happy);
+    var pupilRadiusX = lerpDouble(mascotPupilSlit, mascotPupilRound, dilation)!;
+    var pupilRadiusY = lerpDouble(11.5, 12.6, dilation)!;
+    final slowBlink = pose.slowBlink.clamp(0.0, 1.0);
+    if (slowBlink > 0) {
+      // Idle -> half lidded -> nearly closed, pupils softening along.
+      final toHalf = (slowBlink * 2).clamp(0.0, 1.0);
+      final toSoft = (slowBlink * 2 - 1).clamp(0.0, 1.0);
+      lids = _lerpLids(lids, _halfLids, toHalf);
+      lids = _lerpLids(lids, _softLids, toSoft);
+      pupilRadiusX = lerpDouble(pupilRadiusX, _halfPupil.$1, toHalf)!;
+      pupilRadiusX = lerpDouble(pupilRadiusX, _softPupil.$1, toSoft)!;
+      pupilRadiusY = lerpDouble(pupilRadiusY, _halfPupil.$2, toHalf)!;
+      pupilRadiusY = lerpDouble(pupilRadiusY, _softPupil.$2, toSoft)!;
+    }
+    lids = _lerpLids(lids, _shutLids, pose.purr.clamp(0.0, 1.0));
     // The upper lid drops with the furrow (to about 6 units above the centre).
     lids = (
       upper: lerpDouble(lids.upper, _furrowedLidEdge, furrow)!,
@@ -130,23 +140,13 @@ class MascotEyeGeometry {
       lower: lids.lower,
       lowerK: lids.lowerK,
     );
-    final blink = (pose.blink + pose.celebrate * 2).clamp(0.0, 1.0);
+    final blink = pose.blink.clamp(0.0, 1.0);
     lids = (
       upper: lerpDouble(lids.upper, _blinkedLidEdge, blink)!,
       upperK: lerpDouble(lids.upperK, _blinkedLidEdge, blink)!,
       lower: lerpDouble(lids.lower, _blinkedLidEdge, blink)!,
       lowerK: lerpDouble(lids.lowerK, _blinkedLidEdge, blink)!,
     );
-    final pupilRadiusX = lerpDouble(
-      mascotPupilSlit,
-      mascotPupilRound,
-      dilation,
-    )!;
-    final pupilRadiusY = lerpDouble(
-      lerpDouble(11.5, 12.6, dilation)!,
-      8.8,
-      pose.happy,
-    )!;
     final scale = _eyeScaleBase + pose.curiosity * 0.04 + pose.tuftPop * 0.20;
     return MascotEyeGeometry._(
       left: left,
@@ -155,15 +155,12 @@ class MascotEyeGeometry {
       furrow: furrow,
       pupilRadiusX: pupilRadiusX,
       pupilRadiusY: pupilRadiusY,
-      glossScale: 1 + pose.curiosity * 0.1 + pose.happy * (_happyGloss - 1),
+      glossScale: 1 + pose.curiosity * 0.1,
       scaleX: scale,
       scaleY: scale * (1 - _eyeVerticalNarrowing * furrow),
-      tilt:
-          _eyeTiltBase -
-          pose.curiosity * 2 -
-          pose.happy * 2 -
-          pose.tuftPop * _eyeTiltBase,
-      closed: pose.celebrate >= _celebrateClosesAt,
+      tilt: _eyeTiltBase - pose.curiosity * 2 - pose.tuftPop * _eyeTiltBase,
+      outlineWidth: lerpDouble(_outlineWidth, _closedOutlineWidth, pose.purr)!,
+      closed: pose.purr >= _eyeClosedAt,
     );
   }
 
@@ -178,6 +175,7 @@ class MascotEyeGeometry {
     required this.scaleX,
     required this.scaleY,
     required this.tilt,
+    required this.outlineWidth,
     required this.closed,
   }) : upperLid = lids.upper,
        upperLidControl = lids.upperK,
@@ -211,7 +209,10 @@ class MascotEyeGeometry {
   /// Eye tilt in degrees.
   final double tilt;
 
-  /// Drawn as a closed happy arc.
+  /// Outline stroke width of the almond (thinner when the eye is shut).
+  final double outlineWidth;
+
+  /// The lids meet: the iris is hidden and not drawn.
   final bool closed;
 
   static _Lids _lerpLids(_Lids a, _Lids b, double t) => (
@@ -240,8 +241,8 @@ class KaramukPainter extends CustomPainter {
     final scale = math.min(size.width / view.width, size.height / view.height);
     final dx = (size.width - view.width * scale) / 2;
     final dy = (size.height - view.height * scale) / 2;
-    // The art is cropped to its view box like the mockup's SVG: the tail and
-    // the arm run off the bottom edge.
+    // The art is cropped to its view box like the mockup's SVG: the tail
+    // runs off the bottom edge.
     canvas
       ..save()
       ..translate(dx, dy)
@@ -251,15 +252,8 @@ class KaramukPainter extends CustomPainter {
     _drawTail(canvas, rig);
     _drawBody(canvas, rig);
     _drawHead(canvas, rig);
-    if (pose.celebrate > 0.02) {
-      canvas
-        ..save()
-        ..translate(0, (1 - pose.celebrate) * _raisedPawRise);
-      rig.draw(canvas, rig.pawRaised);
-      canvas.restore();
-    }
-    rig.draw(canvas, rig.pawLeft);
-    if (pose.celebrate < _rightPawHiddenAt) rig.draw(canvas, rig.pawRight);
+    _drawPaw(canvas, rig, rig.pawLeft, pose.pawLiftLeft);
+    _drawPaw(canvas, rig, rig.pawRight, pose.pawLiftRight);
     canvas.restore();
   }
 
@@ -328,10 +322,27 @@ class KaramukPainter extends CustomPainter {
     );
   }
 
-  // ------------------------------------------------------------------ body
-  void _drawBody(Canvas canvas, MascotRig rig) {
+  // ------------------------------------------------------------------ paws
+  void _drawPaw(Canvas canvas, MascotRig rig, List<RigNode> paw, double lift) {
+    if (lift == 0) {
+      rig.draw(canvas, paw);
+      return;
+    }
     canvas
       ..save()
+      ..translate(0, -lift);
+    rig.draw(canvas, paw);
+    canvas.restore();
+  }
+
+  // ------------------------------------------------------------------ body
+  void _drawBody(Canvas canvas, MascotRig rig) {
+    final scale = 1 + pose.bodyPulse;
+    canvas
+      ..save()
+      ..translate(_bodyPivot.dx, _bodyPivot.dy)
+      ..scale(scale)
+      ..translate(-_bodyPivot.dx, -_bodyPivot.dy)
       ..translate(0, pose.breath * _breathBodyShare);
     _drawTufts(canvas, rig, rig.bodyTufts);
     rig.draw(canvas, rig.body);
@@ -356,7 +367,7 @@ class KaramukPainter extends CustomPainter {
     final headLift = pose.tuftPop * -5 + pose.breath;
     canvas
       ..save()
-      ..translate(0, headLift)
+      ..translate(pose.headShiftX, headLift + pose.headShiftY)
       ..translate(_headPivot.dx, _headPivot.dy)
       ..rotate(_radians(pose.headTilt))
       ..translate(-_headPivot.dx, -_headPivot.dy);
@@ -367,6 +378,7 @@ class KaramukPainter extends CustomPainter {
       x: _leftEarX,
       rotation: ears.leftRotation,
       scaleX: ears.scaleX,
+      scaleY: ears.scaleY,
       lift: ears.lift,
       tufts: rig.earLeftTufts,
       ear: rig.earLeft,
@@ -377,6 +389,7 @@ class KaramukPainter extends CustomPainter {
       x: _rightEarX,
       rotation: ears.rightRotation,
       scaleX: ears.scaleX,
+      scaleY: ears.scaleY,
       lift: ears.lift,
       tufts: rig.earRightTufts,
       ear: rig.earRight,
@@ -393,21 +406,25 @@ class KaramukPainter extends CustomPainter {
     canvas.restore();
   }
 
-  ({double leftRotation, double rightRotation, double scaleX, double lift})
+  ({
+    double leftRotation,
+    double rightRotation,
+    double scaleX,
+    double scaleY,
+    double lift,
+  })
   _earValues() {
     final back = pose.tuftPop * -20;
-    final up = pose.happy * 5 + pose.celebrate * 4;
+    // Forward: 3 degrees relaxed, 4 while purring.
+    final up = pose.relaxed * 3 + pose.purr;
     return (
       leftRotation: up + pose.curiosity * 7 + back + pose.earTwitchLeft,
       // The right ear mirrors the left: its SVG rotation has the other sign.
       rightRotation: -(up - pose.curiosity * 5 + back) + pose.earTwitchRight,
       scaleX:
-          1 + pose.happy * 0.06 + pose.celebrate * 0.05 + pose.curiosity * 0.08,
-      lift:
-          pose.happy * -3 +
-          pose.celebrate * -2 +
-          pose.curiosity * -4 +
-          pose.tuftPop * 4,
+          1 - pose.relaxed * 0.06 - pose.purr * 0.01 + pose.curiosity * 0.08,
+      scaleY: 1 + pose.relaxed * _earScaleYForward,
+      lift: pose.relaxed * -3 + pose.curiosity * -4 + pose.tuftPop * 4,
     );
   }
 
@@ -417,6 +434,7 @@ class KaramukPainter extends CustomPainter {
     required double x,
     required double rotation,
     required double scaleX,
+    required double scaleY,
     required double lift,
     required List<RigNode> tufts,
     required List<RigNode> ear,
@@ -426,7 +444,7 @@ class KaramukPainter extends CustomPainter {
       ..translate(0, lift)
       ..translate(x, _earBaseY)
       ..rotate(_radians(rotation))
-      ..scale(scaleX, 1)
+      ..scale(scaleX, scaleY)
       ..translate(-x, -_earBaseY);
     _drawTufts(canvas, rig, tufts);
     rig.draw(canvas, ear);
@@ -434,18 +452,13 @@ class KaramukPainter extends CustomPainter {
   }
 
   List<RigNode> _mouth(MascotRig rig) {
-    if (pose.celebrate >= _mouthSwitchAt) return rig.mouthOpenBig;
-    if (pose.happy >= _mouthSwitchAt) return rig.mouthOpen;
-    if (pose.tuftPop >= _mouthSwitchAt) return rig.mouthTiny;
-    return rig.mouthClosed;
+    // Only fear changes the mouth; the happy reactions keep the idle one.
+    return pose.tuftPop >= 0.5 ? rig.mouthTiny : rig.mouthClosed;
   }
 
   void _drawWhiskers(Canvas canvas, MascotRig rig) {
     final spread =
-        pose.happy * 11 +
-        pose.celebrate * 13 +
-        pose.curiosity * 2 +
-        pose.tuftPop * -4;
+        pose.relaxed * 5 + pose.purr + pose.curiosity * 2 + pose.tuftPop * -4;
     final fan = pose.tuftPop * 9;
     for (final (whiskers, pivotX, sign) in [
       (rig.whiskersLeft, _leftWhiskerPivotX, 1.0),
@@ -478,36 +491,29 @@ class KaramukPainter extends CustomPainter {
       ..translate(centre.dx, centre.dy)
       ..rotate(_radians(eye.left ? eye.tilt : -eye.tilt))
       ..scale(eye.scaleX, eye.scaleY);
-    if (eye.closed) {
-      canvas
-        ..drawPath(_closedArc, _closedArcPaint)
-        ..save()
-        ..translate(0, -2.4)
-        ..drawPath(_closedArc, _closedArcRimPaint)
-        ..restore()
-        ..restore();
-      return;
-    }
     canvas
       ..drawPath(_almond, _eyeGroundPaint)
       ..save()
-      ..clipPath(_almond)
-      ..save()
-      ..translate(pose.lookX, pose.lookY)
-      ..drawOval(const Rect.fromLTRB(-16, -14, 16, 14), rig.irisPaint)
-      ..drawOval(const Rect.fromLTRB(-16, -14, 16, 14), rig.lidShadePaint)
-      ..drawOval(const Rect.fromLTRB(-12, -10.5, 12, 10.5), _irisRingPaint)
-      ..drawOval(
-        Rect.fromLTRB(
-          -eye.pupilRadiusX,
-          -eye.pupilRadiusY,
-          eye.pupilRadiusX,
-          eye.pupilRadiusY,
-        ),
-        _pupilPaint,
-      )
-      ..restore();
-    _drawGloss(canvas, eye.glossScale);
+      ..clipPath(_almond);
+    if (!eye.closed) {
+      canvas
+        ..save()
+        ..translate(pose.lookX, pose.lookY)
+        ..drawOval(const Rect.fromLTRB(-16, -14, 16, 14), rig.irisPaint)
+        ..drawOval(const Rect.fromLTRB(-16, -14, 16, 14), rig.lidShadePaint)
+        ..drawOval(const Rect.fromLTRB(-12, -10.5, 12, 10.5), _irisRingPaint)
+        ..drawOval(
+          Rect.fromLTRB(
+            -eye.pupilRadiusX,
+            -eye.pupilRadiusY,
+            eye.pupilRadiusX,
+            eye.pupilRadiusY,
+          ),
+          _pupilPaint,
+        )
+        ..restore();
+      _drawGloss(canvas, eye.glossScale);
+    }
     final slant = eye.left ? eye.lidSlant : -eye.lidSlant;
     canvas
       ..save()
@@ -557,7 +563,7 @@ class KaramukPainter extends CustomPainter {
     canvas
       ..restore()
       ..restore()
-      ..drawPath(_almond, _eyeOutlinePaint)
+      ..drawPath(_almond, _eyeOutlinePaint..strokeWidth = eye.outlineWidth)
       ..restore();
   }
 
