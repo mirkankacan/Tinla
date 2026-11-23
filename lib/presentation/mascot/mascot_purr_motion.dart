@@ -24,8 +24,8 @@ const mascotHeadSwayTilt = (left: -6.0, right: 5.0);
 /// The head sits this far down while it sways.
 const mascotHeadSwayY = 3.0;
 
-/// The tail sways between these angles (degrees) in this time.
-const mascotPurrTailPeriod = Duration(milliseconds: 1800);
+/// The tail follows the head: out wide (high) on the left lean, close in
+/// (low) on the right lean, so its tip never tucks behind the head.
 const mascotPurrTailSway = (low: 3.0, high: 12.0);
 
 /// How often the purr is sampled: the loop is a smooth motion, so one sample
@@ -74,11 +74,7 @@ class MascotPurr {
         mascotHeadSwayTilt.right,
         sway,
       ),
-      tailWag: between(
-        mascotPurrTailSway.low,
-        mascotPurrTailSway.high,
-        hump(phase(mascotPurrTailPeriod)),
-      ),
+      tailWag: between(mascotPurrTailSway.high, mascotPurrTailSway.low, sway),
     );
   }
 

@@ -53,9 +53,16 @@ void main() {
       expect(MascotPurr.at(_ms(2400)).headShiftX, closeTo(-5, 1e-9));
     });
 
-    test('the tail sways from 3 to 12 degrees over 1.8 s', () {
-      expect(MascotPurr.at(Duration.zero).tailWag, closeTo(3, 1e-9));
-      expect(MascotPurr.at(_ms(900)).tailWag, closeTo(12, 1e-9));
+    test('the tail follows the head: 12 degrees on the left lean, 3 right', () {
+      expect(MascotPurr.at(Duration.zero).tailWag, closeTo(12, 1e-9));
+      expect(MascotPurr.at(_ms(1200)).tailWag, closeTo(3, 1e-9));
+      expect(MascotPurr.at(_ms(2400)).tailWag, closeTo(12, 1e-9));
+      for (var ms = 0; ms < 2400; ms += 25) {
+        final purr = MascotPurr.at(_ms(ms));
+        // The tail is out wide exactly when the head is, never beside it.
+        final lean = (purr.headShiftX + 5) / 9;
+        expect(purr.tailWag, closeTo(12 - 9 * lean, 1e-9));
+      }
     });
 
     test('is a pure function of time', () {
