@@ -37,6 +37,10 @@ typedef MascotClock = Duration Function();
 /// cancelled while the app is paused or hidden, while the route is not visible
 /// (`TickerMode` off), with reduce motion (the celebration then holds the
 /// static purr frame), and in spooked, which does not idle-animate.
+///
+/// A second timer, `_holdTimer`, owns the minimum dwell of the current mood:
+/// the policy announces it through `hold` and `holdGeneration`, and the timer
+/// is replaced or cancelled whenever the generation changes.
 class Karamuk extends ConsumerStatefulWidget {
   /// Creates the cat; [random] seeds the idle micro animations and [clock]
   /// measures elapsed time (tests).

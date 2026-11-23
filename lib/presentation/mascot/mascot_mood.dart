@@ -33,10 +33,10 @@ const mascotSpookedEnterFrames = 6;
 const mascotSpookedExitFrames = 6;
 
 /// How long the done face stays (at least).
-const mascotDoneHold = Duration(milliseconds: 1500);
+const mascotDoneDwell = Duration(milliseconds: 1500);
 
 /// How long the celebration stays (at least).
-const mascotCelebrationHold = Duration(milliseconds: 2500);
+const mascotCelebrationDwell = Duration(milliseconds: 2500);
 
 /// How long the spooked look stays once entered (at least), so a pluck of the
 /// next string does not flip the cat.
@@ -154,7 +154,9 @@ class MascotMoodPolicy {
     if (doneIndices.difference(previous).isEmpty) return;
     final everyString = doneIndices.length >= tuning.strings.length;
     final event = everyString ? MascotMood.celebration : MascotMood.done;
-    // A weaker event does not cut a running stronger dwell short.
+    // A weaker event does not cut a running stronger dwell short: it is
+    // dropped, not queued, by design (a done after the celebration began would
+    // be old news; the celebration already covers every string).
     if (_hold != null && _rank(_shown) > _rank(event)) return;
     _start(event);
   }
@@ -181,8 +183,8 @@ class MascotMoodPolicy {
       MascotMood.idle => null,
       MascotMood.curious => mascotCuriousDwell,
       MascotMood.spooked => mascotSpookedDwell,
-      MascotMood.done => mascotDoneHold,
-      MascotMood.celebration => mascotCelebrationHold,
+      MascotMood.done => mascotDoneDwell,
+      MascotMood.celebration => mascotCelebrationDwell,
     };
     _holdGeneration++;
   }

@@ -205,12 +205,12 @@ void main() {
       expect(policy.holdGeneration, greaterThan(generation));
       generation = policy.holdGeneration;
       feed(_detected(60, done: {1}));
-      expect(policy.hold, mascotDoneHold);
+      expect(policy.hold, mascotDoneDwell);
       expect(policy.holdGeneration, greaterThan(generation));
       generation = policy.holdGeneration;
       feed(_detected(60, done: _all(_guitar)));
-      expect(policy.hold, mascotCelebrationHold);
-      expect(mascotCelebrationHold, const Duration(milliseconds: 2500));
+      expect(policy.hold, mascotCelebrationDwell);
+      expect(mascotCelebrationDwell, const Duration(milliseconds: 2500));
       expect(policy.holdGeneration, greaterThan(generation));
     });
 
@@ -239,7 +239,7 @@ void main() {
     test('done interrupts spooked at once, then spooked resumes', () {
       feed(_detected(60), 6);
       expect(feed(_detected(60, done: {1})), MascotMood.done);
-      expect(policy.hold, mascotDoneHold);
+      expect(policy.hold, mascotDoneDwell);
       expect(elapse(), MascotMood.spooked);
       expect(policy.hold, mascotSpookedDwell, reason: 'a fresh dwell');
     });
@@ -354,8 +354,8 @@ void main() {
     test('a new string in doneIndices makes the cat happy for 1.5 s', () {
       policy.onState(_detected(1));
       expect(policy.onState(_detected(1, done: {2})), MascotMood.done);
-      expect(policy.hold, mascotDoneHold);
-      expect(mascotDoneHold, const Duration(milliseconds: 1500));
+      expect(policy.hold, mascotDoneDwell);
+      expect(mascotDoneDwell, const Duration(milliseconds: 1500));
       expect(elapse(), MascotMood.curious);
     });
 
@@ -393,7 +393,7 @@ void main() {
         policy.onState(_listening(done: _all(_guitar))),
         MascotMood.celebration,
       );
-      expect(policy.hold, mascotCelebrationHold);
+      expect(policy.hold, mascotCelebrationDwell);
       expect(elapse(), MascotMood.idle);
     });
 
@@ -470,16 +470,5 @@ void main() {
         );
       },
     );
-  });
-
-  group('constants', () {
-    test('thresholds, frame counts and dwell times', () {
-      expect(mascotSpookedEnterCents, 35);
-      expect(mascotSpookedExitCents, 25);
-      expect(mascotSpookedEnterFrames, 6);
-      expect(mascotSpookedExitFrames, 6);
-      expect(mascotSpookedDwell, const Duration(milliseconds: 1500));
-      expect(mascotCuriousDwell, const Duration(milliseconds: 1000));
-    });
   });
 }

@@ -249,7 +249,7 @@ void main() {
       await tester.pump();
       await _settle(tester);
       expect(_pose(tester).purr, 1);
-      await tester.pump(mascotCelebrationHold);
+      await tester.pump(mascotCelebrationDwell);
       await _settle(tester);
       expect(_pose(tester).purr, 0);
       expect(_pose(tester).curiosity, 1);
@@ -266,7 +266,7 @@ void main() {
       await tester.pump();
       await _settle(tester);
       expect(_pose(tester).slowBlink, 1);
-      await tester.pump(mascotDoneHold);
+      await tester.pump(mascotDoneDwell);
       await _settle(tester);
       expect(_pose(tester).slowBlink, 0);
       expect(_pose(tester).tuftPop, 1, reason: 'the live mood is spooked');
@@ -282,12 +282,22 @@ void main() {
       await tester.pump();
       await _settle(tester);
       expect(_pose(tester).tuftPop, 0);
-      await tester.pump(const Duration(seconds: 5));
-      final pose = _pose(tester);
-      expect(pose.tuftPop, 0);
-      expect(pose.curiosity, 0);
-      expect(pose.purr, 0);
-      expect(pose.slowBlink, 0);
+      await tester.pump(const Duration(milliseconds: 200));
+      // A new spooked dwell starts at 0.6 s; calm readings wait behind it.
+      await _spook(tester, notifier);
+      for (var i = 0; i < 6; i++) {
+        notifier.emit(_detected(5));
+        await tester.pump();
+      }
+      // 1.6 s: past the old spooked timer (1.5 s), inside the new dwell
+      // (0.6 s to 2.1 s). A stray old timer would end it early.
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(_pose(tester).tuftPop, 1, reason: 'the new dwell is untouched');
+      await tester.pump(const Duration(milliseconds: 600));
+      await _settle(tester);
+      expect(_pose(tester).tuftPop, 0, reason: 'then the queued calm look');
+      expect(_pose(tester).purr, 0);
+      expect(_pose(tester).slowBlink, 0);
       await _unmount(tester);
     });
 
@@ -359,7 +369,7 @@ void main() {
     expect(_pose(tester).relaxed, 1);
     await tester.pump(const Duration(milliseconds: 1000));
     expect(_pose(tester).slowBlink, 1);
-    await tester.pump(mascotDoneHold);
+    await tester.pump(mascotDoneDwell);
     await _settle(tester);
     expect(_pose(tester).slowBlink, 0);
     await _unmount(tester);
@@ -378,7 +388,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 160));
     expect(_pose(tester).slowBlink, 1);
     // Leaving: the hold ends 1.5 s after it began, the lids come back up.
-    await tester.pump(mascotDoneHold);
+    await tester.pump(mascotDoneDwell);
     await tester.pump(const Duration(milliseconds: 175));
     expect(_pose(tester).slowBlink, inExclusiveRange(0.05, 0.95));
     await tester.pump(const Duration(milliseconds: 200));
@@ -394,7 +404,7 @@ void main() {
     await tester.pump();
     await _settle(tester);
     expect(_pose(tester).purr, 1);
-    await tester.pump(mascotCelebrationHold);
+    await tester.pump(mascotCelebrationDwell);
     await _settle(tester);
     expect(_pose(tester).purr, 0);
     await _unmount(tester);
@@ -443,7 +453,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(_pose(tester), MascotPose.celebration, reason: 'no loop');
       expect(tester.hasRunningAnimations, isFalse);
-      await tester.pump(mascotCelebrationHold);
+      await tester.pump(mascotCelebrationDwell);
       expect(_pose(tester), MascotPose.idle);
       await _unmount(tester);
     });
@@ -684,7 +694,7 @@ void main() {
       ) async {
         final clock = _FakeClock();
         await celebrate(tester, ValueNotifier(_Env()), clock);
-        await clock.advance(tester, mascotCelebrationHold);
+        await clock.advance(tester, mascotCelebrationDwell);
         await clock.advance(tester, const Duration(milliseconds: 400));
         final pose = _pose(tester);
         expect(pose.purr, 0);
@@ -721,7 +731,7 @@ void main() {
           // Up to 1 ms before the hold ends the loop is mid-phase.
           await clock.advance(
             tester,
-            mascotCelebrationHold - const Duration(milliseconds: 401),
+            mascotCelebrationDwell - const Duration(milliseconds: 401),
           );
           final last = _pose(tester);
           expect(last.purr, 1);
