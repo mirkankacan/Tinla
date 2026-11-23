@@ -140,7 +140,8 @@ void main() {
     final pose = _pose(tester);
     expect(pose.tuftPop, 0);
     expect(pose.curiosity, 0);
-    expect(pose.happy, 0);
+    expect(pose.slowBlink, 0);
+    expect(pose.purr, 0);
     await _unmount(tester);
   });
 
@@ -199,19 +200,41 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('a string becoming done: happy for 1.5 s, then back', (
+  testWidgets('a string becoming done: slow blink held 1.5 s, then back', (
     tester,
   ) async {
     final notifier = await _pump(tester);
     notifier.emit(_listening(done: {2}));
     await tester.pump();
     await _settle(tester);
-    expect(_pose(tester).happy, 1);
+    expect(_pose(tester).slowBlink, 1);
+    expect(_pose(tester).relaxed, 1);
     await tester.pump(const Duration(milliseconds: 1000));
-    expect(_pose(tester).happy, 1);
+    expect(_pose(tester).slowBlink, 1);
     await tester.pump(mascotDoneHold);
     await _settle(tester);
-    expect(_pose(tester).happy, 0);
+    expect(_pose(tester).slowBlink, 0);
+    await _unmount(tester);
+  });
+
+  testWidgets('done runs the slow blink in 350 ms, and back the same way', (
+    tester,
+  ) async {
+    final notifier = await _pump(tester);
+    notifier.emit(_listening(done: {2}));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_pose(tester).slowBlink, inExclusiveRange(0.05, 0.6));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_pose(tester).slowBlink, inExclusiveRange(0.4, 0.99));
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(_pose(tester).slowBlink, 1);
+    // Leaving: the hold ends 1.5 s after it began, the lids come back up.
+    await tester.pump(mascotDoneHold);
+    await tester.pump(const Duration(milliseconds: 175));
+    expect(_pose(tester).slowBlink, inExclusiveRange(0.05, 0.95));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_pose(tester).slowBlink, 0);
     await _unmount(tester);
   });
 
@@ -222,10 +245,10 @@ void main() {
     notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
     await tester.pump();
     await _settle(tester);
-    expect(_pose(tester).celebrate, 1);
+    expect(_pose(tester).purr, 1);
     await tester.pump(mascotCelebrationHold);
     await _settle(tester);
-    expect(_pose(tester).celebrate, 0);
+    expect(_pose(tester).purr, 0);
     await _unmount(tester);
   });
 
@@ -257,6 +280,31 @@ void main() {
       await _pump(tester, reduceMotion: true);
       await tester.pump(const Duration(seconds: 30));
       expect(_pose(tester), MascotPose.idle);
+      await _unmount(tester);
+    });
+
+    testWidgets('celebration holds the static purr frame, no timer at all', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester, reduceMotion: true);
+      notifier.emit(_listening(done: {0, 1, 2, 3, 4}));
+      await tester.pump();
+      notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
+      await tester.pump();
+      expect(_pose(tester), MascotPose.celebration);
+      await tester.pump(const Duration(seconds: 2));
+      expect(_pose(tester), MascotPose.celebration, reason: 'no loop');
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pump(mascotCelebrationHold);
+      expect(_pose(tester), MascotPose.idle);
+      await _unmount(tester);
+    });
+
+    testWidgets('done is the full static pose immediately', (tester) async {
+      final notifier = await _pump(tester, reduceMotion: true);
+      notifier.emit(_listening(done: {2}));
+      await tester.pump();
+      expect(_pose(tester), MascotPose.done);
       await _unmount(tester);
     });
 
@@ -407,7 +455,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('spooked and celebration need no loop at all', (tester) async {
+    testWidgets('spooked needs no loop at all', (tester) async {
       final clock = _FakeClock();
       final notifier = await _pumpEnv(tester, ValueNotifier(_Env()), clock);
       await _spook(tester, notifier);
@@ -419,6 +467,140 @@ void main() {
       expect(clock.reads, reads);
       await _unmount(tester);
     });
+
+    group('purr loop', () {
+      Future<FakeTunerNotifier> celebrate(
+        WidgetTester tester,
+        ValueNotifier<_Env> env,
+        _FakeClock clock,
+      ) async {
+        final notifier = await _pumpEnv(tester, env, clock);
+        notifier.emit(_listening(done: {0, 1, 2, 3, 4}));
+        await tester.pump();
+        notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
+        await tester.pump();
+        await clock.advance(tester, const Duration(milliseconds: 400));
+        return notifier;
+      }
+
+      testWidgets('runs on the one demand timer, about once per frame', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        await celebrate(tester, ValueNotifier(_Env()), clock);
+        final start = clock.reads;
+        for (var i = 0; i < 20; i++) {
+          await clock.advance(tester, const Duration(milliseconds: 50));
+        }
+        // 1 s of purring: one sample per 33 ms, not per 1 ms, not none.
+        expect(clock.reads - start, inInclusiveRange(25, 40));
+        await _unmount(tester);
+      });
+
+      testWidgets('the chest pulses, the paws alternate, the head sways', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        await celebrate(tester, ValueNotifier(_Env()), clock);
+        final pulses = <double>{};
+        var leftUp = 0;
+        var rightUp = 0;
+        var both = 0;
+        var headMin = 99.0;
+        var headMax = -99.0;
+        for (var ms = 0; ms < 1800; ms += 33) {
+          await clock.advance(tester, const Duration(milliseconds: 33));
+          final pose = _pose(tester);
+          pulses.add(pose.bodyPulse);
+          if (pose.pawLiftLeft > 3) leftUp++;
+          if (pose.pawLiftRight > 3) rightUp++;
+          if (pose.pawLiftLeft > 1 && pose.pawLiftRight > 1) both++;
+          headMin = headMin < pose.headShiftX ? headMin : pose.headShiftX;
+          headMax = headMax > pose.headShiftX ? headMax : pose.headShiftX;
+          expect(pose.pawLiftLeft, inInclusiveRange(0, 7.0001));
+          expect(pose.pawLiftRight, inInclusiveRange(0, 7.0001));
+          expect(pose.purr, 1);
+        }
+        expect(pulses.length, greaterThan(8), reason: 'the chest moves');
+        expect(pulses.reduce((a, b) => a > b ? a : b), lessThan(0.0285));
+        expect(leftUp, greaterThan(3));
+        expect(rightUp, greaterThan(3));
+        expect(both, 0, reason: 'one paw kneads at a time');
+        expect(headMin, lessThan(-3));
+        expect(headMax, greaterThan(2));
+        await _unmount(tester);
+      });
+
+      testWidgets('stops at the end of the hold and settles to idle', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        await celebrate(tester, ValueNotifier(_Env()), clock);
+        await clock.advance(tester, mascotCelebrationHold);
+        await clock.advance(tester, const Duration(milliseconds: 400));
+        final pose = _pose(tester);
+        expect(pose.purr, 0);
+        expect(pose.pawLiftLeft, 0);
+        expect(pose.pawLiftRight, 0);
+        expect(pose.headShiftX, 0);
+        final reads = clock.reads;
+        await clock.advance(tester, const Duration(milliseconds: 20));
+        expect(clock.reads - reads, lessThan(3), reason: 'idle ticks, no purr');
+        await _unmount(tester);
+      });
+
+      testWidgets('no timer while the app is hidden or the route is off', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        final env = ValueNotifier(_Env());
+        await celebrate(tester, env, clock);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        final hidden = clock.reads;
+        for (var i = 0; i < 10; i++) {
+          await clock.advance(tester, const Duration(milliseconds: 100));
+        }
+        expect(clock.reads, hidden);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await clock.advance(tester, const Duration(milliseconds: 100));
+        expect(clock.reads, greaterThan(hidden));
+
+        env.value = _Env(tickers: false);
+        await tester.pump();
+        final muted = clock.reads;
+        for (var i = 0; i < 10; i++) {
+          await clock.advance(tester, const Duration(milliseconds: 100));
+        }
+        expect(clock.reads, muted);
+        await _unmount(tester);
+      });
+
+      testWidgets('reduce motion at runtime freezes the static purr frame', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        final env = ValueNotifier(_Env());
+        await celebrate(tester, env, clock);
+        env.value = _Env(reduceMotion: true);
+        await tester.pump();
+        expect(_pose(tester), MascotPose.celebration);
+        final stopped = clock.reads;
+        for (var i = 0; i < 20; i++) {
+          await clock.advance(tester, const Duration(milliseconds: 100));
+        }
+        expect(clock.reads, stopped);
+        expect(_pose(tester), MascotPose.celebration);
+        await _unmount(tester);
+      });
+    });
   });
 
   group('hold timers', () {
@@ -429,23 +611,23 @@ void main() {
       notifier.emit(_listening(done: {2}));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1000));
-      expect(_pose(tester).happy, 1);
+      expect(_pose(tester).slowBlink, 1);
 
       notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
       await tester.pump();
-      expect(_pose(tester).celebrate, 1);
+      expect(_pose(tester).purr, 1);
       // The old done timer would fire here (1.5 s after the first event).
       await tester.pump(const Duration(milliseconds: 600));
       expect(
-        _pose(tester).celebrate,
+        _pose(tester).purr,
         1,
         reason: 'the stale done timer must not end the celebration',
       );
       await tester.pump(const Duration(milliseconds: 1800));
-      expect(_pose(tester).celebrate, 1);
+      expect(_pose(tester).purr, 1);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(_pose(tester).celebrate, 0);
-      expect(_pose(tester).happy, 0);
+      expect(_pose(tester).purr, 0);
+      expect(_pose(tester).slowBlink, 0);
       await _unmount(tester);
     });
   });

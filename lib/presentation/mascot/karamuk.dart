@@ -10,6 +10,7 @@ import 'mascot_idle_motion.dart';
 import 'mascot_mood.dart';
 import 'mascot_painter.dart';
 import 'mascot_pose.dart';
+import 'mascot_purr_motion.dart';
 import 'mascot_rig.dart';
 
 /// Screen reader label: the cat is decoration with a name, nothing to tap.
@@ -31,10 +32,11 @@ typedef MascotClock = Duration Function();
 /// the screen around it does not rebuild. With reduce motion on it shows the
 /// static pose of the current mood: no tween, no idle loops.
 ///
-/// The idle micro animations run on ONE timer at a time, set for the next
-/// moment the pose can change. The timer is cancelled while the app is paused
-/// or hidden, while the route is not visible (`TickerMode` off), with reduce
-/// motion, and in the moods that do not idle-animate (spooked, celebration).
+/// The idle micro animations and the purr loop of the celebration run on ONE
+/// timer at a time, set for the next moment the pose can change. The timer is
+/// cancelled while the app is paused or hidden, while the route is not visible
+/// (`TickerMode` off), with reduce motion (the celebration then holds the
+/// static purr frame), and in spooked, which does not idle-animate.
 class Karamuk extends ConsumerStatefulWidget {
   /// Creates the cat; [random] seeds the idle micro animations and [clock]
   /// measures elapsed time (tests).
@@ -155,7 +157,8 @@ class _KaramukState extends ConsumerState<Karamuk>
     if (next == _mood && _to == MascotPose.forMood(next)) return;
     final previous = _mood;
     _mood = next;
-    _from = _base;
+    // Leaving a purr starts from where the loop is, not from its static frame.
+    _from = _purrRuns ? _base.withPurr(MascotPurr.at(_clock())) : _base;
     _to = MascotPose.forMood(next);
     if (!animate || _reduceMotion) {
       _tween.stop();
@@ -177,8 +180,14 @@ class _KaramukState extends ConsumerState<Karamuk>
   bool get _idleMoves =>
       _mood != MascotMood.spooked && _mood != MascotMood.celebration;
 
-  bool get _runMotion =>
-      !_reduceMotion && _tickersOn && _appVisible && _idleMoves;
+  bool get _canAnimate => !_reduceMotion && _tickersOn && _appVisible;
+
+  bool get _idleRuns => _canAnimate && _idleMoves;
+
+  /// The purr loop runs while the cat purrs and while it fades in or out.
+  bool get _purrRuns => _canAnimate && (_to.purr > 0 || _base.purr > 0);
+
+  bool get _runMotion => _idleRuns || _purrRuns;
 
   /// Runs the motion timer exactly while the cat can be seen idling.
   void _syncMotion() {
@@ -194,7 +203,8 @@ class _KaramukState extends ConsumerState<Karamuk>
   void _tickMotion() {
     final now = _clock();
     _publish(now);
-    var delay = _motion.nextChange(now) - now;
+    var delay = _idleRuns ? _motion.nextChange(now) - now : mascotPurrStep;
+    if (_purrRuns && mascotPurrStep < delay) delay = mascotPurrStep;
     if (delay < const Duration(milliseconds: 1)) {
       delay = const Duration(milliseconds: 1);
     }
@@ -208,7 +218,10 @@ class _KaramukState extends ConsumerState<Karamuk>
     var pose = _base;
     if (_runMotion) {
       final at = now ?? _clock();
-      pose = pose.withMotion(MascotIdleMotion.quantize(_motion.at(at)));
+      if (_purrRuns) pose = pose.withPurr(MascotPurr.at(at));
+      if (_idleRuns) {
+        pose = pose.withMotion(MascotIdleMotion.quantize(_motion.at(at)));
+      }
     }
     if (pose != _pose.value) _pose.value = pose;
   }
