@@ -175,6 +175,10 @@ class MascotRig {
   /// The one compiled rig.
   static final MascotRig shared = MascotRig._();
 
+  /// Compiles the art now (the first read of [shared] does it), so the first
+  /// paint does not.
+  static void warm() => shared;
+
   final Map<String, ArtGradient> _gradients = {};
 
   /// Compiled parts, in the art's coordinates.

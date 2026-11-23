@@ -96,7 +96,7 @@ class _KaramukState extends ConsumerState<Karamuk>
     // Parse the art after the first frame so that frame is not spent on it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      MascotRig.shared;
+      MascotRig.warm();
       setState(() => _ready = true);
     });
   }
@@ -140,7 +140,7 @@ class _KaramukState extends ConsumerState<Karamuk>
     _applyMood(mood, animate: true);
   }
 
-  /// Starts (or replaces) the timer of a done or celebration hold.
+  /// Starts (or replaces, or cancels) the timer of the dwell of the mood.
   void _syncHold() {
     if (_policy.holdGeneration == _holdGeneration) return;
     _holdGeneration = _policy.holdGeneration;
@@ -150,6 +150,7 @@ class _KaramukState extends ConsumerState<Karamuk>
     _holdTimer = Timer(hold, () {
       if (!mounted) return;
       _applyMood(_policy.holdElapsed(), animate: true);
+      _syncHold();
     });
   }
 

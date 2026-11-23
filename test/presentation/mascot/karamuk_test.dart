@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/tunings.dart';
 import 'package:tinla/presentation/mascot/karamuk.dart';
 import 'package:tinla/presentation/mascot/mascot_mood.dart';
@@ -158,7 +159,9 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('losing the pitch calms it down', (tester) async {
+  testWidgets('losing the pitch calms it down after the curious dwell', (
+    tester,
+  ) async {
     final notifier = await _pump(tester);
     notifier.emit(_detected(10));
     await tester.pump();
@@ -166,8 +169,148 @@ void main() {
     notifier.emit(_listening());
     await tester.pump();
     await _settle(tester);
+    expect(_pose(tester).curiosity, 1, reason: '1 s minimum, 0.4 s so far');
+    await tester.pump(const Duration(milliseconds: 700));
+    await _settle(tester);
     expect(_pose(tester).curiosity, 0);
     await _unmount(tester);
+  });
+
+  group('the mood follows the displayed reading', () {
+    const everyString = {0, 1, 2, 3, 4, 5};
+
+    testWidgets('a held reading keeps curious for as long as it is shown', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      notifier.emit(_detected(10));
+      await tester.pump();
+      for (var i = 0; i < 30; i++) {
+        notifier.emit(_detected(10, stale: true));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_pose(tester).curiosity, 1, reason: '3 s of held reading');
+      notifier.emit(_listening());
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).curiosity, 0, reason: 'the display emptied');
+      await _unmount(tester);
+    });
+
+    testWidgets('a held reading keeps spooked, plucks of others continue it', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      await _spook(tester, notifier);
+      for (var i = 0; i < 30; i++) {
+        notifier.emit(_detected(45, stale: true));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_pose(tester).tuftPop, 1);
+      notifier.emit(_detected(40));
+      await tester.pump();
+      expect(_pose(tester).tuftPop, 1, reason: 'no restart, no relax');
+      notifier.emit(_listening());
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).tuftPop, 0);
+      await _unmount(tester);
+    });
+
+    testWidgets('spooked stays at least 1.5 s, a calm reading waits', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      await _spook(tester, notifier);
+      await tester.pump(const Duration(milliseconds: 200));
+      for (var i = 0; i < 6; i++) {
+        notifier.emit(_detected(5));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(_pose(tester).tuftPop, 1, reason: '1.4 s in');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_pose(tester).tuftPop, lessThan(1));
+      await _settle(tester);
+      expect(_pose(tester).tuftPop, 0);
+      expect(_pose(tester).curiosity, 1, reason: 'curious next');
+      await _unmount(tester);
+    });
+
+    testWidgets('celebration interrupts curious, then curious resumes', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      notifier.emit(_detected(10, done: {0, 1, 2, 3, 4}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      notifier.emit(_detected(10, done: everyString));
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).purr, 1);
+      await tester.pump(mascotCelebrationHold);
+      await _settle(tester);
+      expect(_pose(tester).purr, 0);
+      expect(_pose(tester).curiosity, 1);
+      await _unmount(tester);
+    });
+
+    testWidgets('done interrupts the spooked dwell, spooked resumes after', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      await _spook(tester, notifier);
+      await tester.pump(const Duration(milliseconds: 300));
+      notifier.emit(_detected(45, done: {2}));
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).slowBlink, 1);
+      await tester.pump(mascotDoneHold);
+      await _settle(tester);
+      expect(_pose(tester).slowBlink, 0);
+      expect(_pose(tester).tuftPop, 1, reason: 'the live mood is spooked');
+      await _unmount(tester);
+    });
+
+    testWidgets('MicUnavailable resets at once and leaves no timer behind', (
+      tester,
+    ) async {
+      final notifier = await _pump(tester);
+      await _spook(tester, notifier);
+      notifier.emit(const MicUnavailable(error: 'x'));
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).tuftPop, 0);
+      await tester.pump(const Duration(seconds: 5));
+      final pose = _pose(tester);
+      expect(pose.tuftPop, 0);
+      expect(pose.curiosity, 0);
+      expect(pose.purr, 0);
+      expect(pose.slowBlink, 0);
+      await _unmount(tester);
+    });
+
+    testWidgets('a new tuning clears a running celebration', (tester) async {
+      final notifier = await _pump(tester);
+      notifier.emit(_listening(done: {0, 1, 2, 3, 4}));
+      await tester.pump();
+      notifier.emit(_listening(done: everyString));
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).purr, 1);
+      notifier.emit(
+        Listening(
+          tuning: defaultTuningFor(Instrument.baglama),
+          manualStringIndex: null,
+          doneIndices: const {},
+        ),
+      );
+      await tester.pump();
+      await _settle(tester);
+      expect(_pose(tester).purr, 0);
+      await _unmount(tester);
+    });
   });
 
   testWidgets('six far frames spook it, the fur stands up', (tester) async {
@@ -194,6 +337,10 @@ void main() {
       notifier.emit(_detected(5));
       await tester.pump();
     }
+    // The calm look waits for the 1.5 s dwell (175 ms are gone).
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(_pose(tester).tuftPop, 1);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 150));
     expect(_pose(tester).tuftPop, inExclusiveRange(0.05, 0.95));
     await tester.pump(const Duration(milliseconds: 200));
