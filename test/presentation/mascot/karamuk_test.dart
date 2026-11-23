@@ -9,6 +9,7 @@ import 'package:tinla/presentation/mascot/karamuk.dart';
 import 'package:tinla/presentation/mascot/mascot_mood.dart';
 import 'package:tinla/presentation/mascot/mascot_painter.dart';
 import 'package:tinla/presentation/mascot/mascot_pose.dart';
+import 'package:tinla/presentation/mascot/mascot_purr_motion.dart';
 import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/tuner_state.dart';
 
@@ -547,6 +548,119 @@ void main() {
         await clock.advance(tester, const Duration(milliseconds: 20));
         expect(clock.reads - reads, lessThan(3), reason: 'idle ticks, no purr');
         await _unmount(tester);
+      });
+
+      for (final target in ['idle', 'curious', 'spooked']) {
+        testWidgets('celebration -> $target hands the loop over, no jump', (
+          tester,
+        ) async {
+          final clock = _FakeClock();
+          final notifier = await celebrate(
+            tester,
+            ValueNotifier(_Env()),
+            clock,
+          );
+          const everyString = {0, 1, 2, 3, 4, 5};
+          switch (target) {
+            case 'curious':
+              notifier.emit(_detected(10, done: everyString));
+              await tester.pump();
+            case 'spooked':
+              for (var i = 0; i < 6; i++) {
+                notifier.emit(_detected(45, done: everyString));
+                await tester.pump();
+              }
+          }
+          // Up to 1 ms before the hold ends the loop is mid-phase.
+          await clock.advance(
+            tester,
+            mascotCelebrationHold - const Duration(milliseconds: 401),
+          );
+          final last = _pose(tester);
+          expect(last.purr, 1);
+          expect(last.pawLiftLeft, greaterThan(3), reason: 'mid-phase');
+          // The hold ends here: the first tween frame is the last purr frame.
+          await clock.advance(tester, const Duration(milliseconds: 1));
+          final first = _pose(tester);
+          final loop = MascotPurr.at(const Duration(milliseconds: 2500));
+          expect(first.headShiftX, closeTo(loop.headShiftX, 1e-9));
+          expect(first.pawLiftLeft, closeTo(loop.pawLiftLeft, 1e-9));
+          expect(first.pawLiftRight, closeTo(loop.pawLiftRight, 1e-9));
+          expect(first.bodyPulse, closeTo(loop.bodyPulse, 1e-9));
+          expect((first.headShiftX - last.headShiftX).abs(), lessThan(0.05));
+          expect((first.pawLiftLeft - last.pawLiftLeft).abs(), lessThan(0.4));
+          expect((first.bodyPulse - last.bodyPulse).abs(), lessThan(0.003));
+          await _settle(tester);
+          final settled = _pose(tester);
+          expect(settled.purr, 0);
+          expect(settled.pawLiftLeft, 0);
+          expect(settled.headShiftX, 0);
+          expect(settled.bodyPulse, 0);
+          await _unmount(tester);
+        });
+      }
+
+      testWidgets('leaving 100 ms into the entry (mid-tween) does not jump', (
+        tester,
+      ) async {
+        final clock = _FakeClock();
+        final notifier = await _pumpEnv(tester, ValueNotifier(_Env()), clock);
+        notifier.emit(_listening(done: {0, 1, 2, 3, 4}));
+        await tester.pump();
+        notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
+        await tester.pump();
+        await clock.advance(tester, const Duration(milliseconds: 100));
+        final before = _pose(tester);
+        expect(before.purr, inExclusiveRange(0.1, 0.9), reason: 'mid-tween');
+        // Losing the microphone cancels the hold at once.
+        notifier.emit(const PermissionRequired(permanentlyDenied: false));
+        await tester.pump();
+        final after = _pose(tester);
+        for (final (a, b) in [
+          (before.purr, after.purr),
+          (before.headShiftX, after.headShiftX),
+          (before.headShiftY, after.headShiftY),
+          (before.headTilt, after.headTilt),
+          (before.pawLiftLeft, after.pawLiftLeft),
+          (before.pawLiftRight, after.pawLiftRight),
+          (before.bodyPulse, after.bodyPulse),
+          (before.tailWag, after.tailWag),
+        ]) {
+          expect(b, closeTo(a, 1e-9));
+        }
+        await _settle(tester);
+        expect(_pose(tester).purr, 0);
+        await _unmount(tester);
+      });
+
+      testWidgets('breath and look do not snap to 0 entering a purr or fear', (
+        tester,
+      ) async {
+        for (final fear in [false, true]) {
+          final clock = _FakeClock();
+          final notifier = await _pumpEnv(tester, ValueNotifier(_Env()), clock);
+          // The idle breath peaks (1.5 units) at 1.8 s.
+          await clock.advance(tester, const Duration(milliseconds: 1800));
+          final before = _pose(tester);
+          expect(before.breath, greaterThan(1.0));
+          if (fear) {
+            await _spook(tester, notifier);
+          } else {
+            notifier.emit(_listening(done: {0, 1, 2, 3, 4}));
+            await tester.pump();
+            notifier.emit(_listening(done: {0, 1, 2, 3, 4, 5}));
+            await tester.pump();
+          }
+          final first = _pose(tester);
+          expect(
+            first.breath,
+            closeTo(before.breath, 1e-9),
+            reason: 'fear $fear',
+          );
+          await clock.advance(tester, const Duration(milliseconds: 400));
+          expect(_pose(tester).breath, 0, reason: 'then it settles');
+          await _unmount(tester);
+        }
       });
 
       testWidgets('no timer while the app is hidden or the route is off', (

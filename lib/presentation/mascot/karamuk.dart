@@ -156,9 +156,14 @@ class _KaramukState extends ConsumerState<Karamuk>
   void _applyMood(MascotMood next, {required bool animate}) {
     if (next == _mood && _to == MascotPose.forMood(next)) return;
     final previous = _mood;
+    final bakeIdle = _idleRuns && !_idleMovesIn(next);
     _mood = next;
-    // Leaving a purr starts from where the loop is, not from its static frame.
-    _from = _purrRuns ? _base.withPurr(MascotPurr.at(_clock())) : _base;
+    // The purr loop needs no hand-over (it is weighted by `purr`, so the
+    // pose is continuous), but the idle micro animation must not snap to 0
+    // when the next mood does not idle-animate: bake it into the start pose.
+    _from = bakeIdle
+        ? _base.withMotion(MascotIdleMotion.quantize(_motion.at(_clock())))
+        : _base;
     _to = MascotPose.forMood(next);
     if (!animate || _reduceMotion) {
       _tween.stop();
@@ -177,12 +182,12 @@ class _KaramukState extends ConsumerState<Karamuk>
     _publish();
   }
 
-  bool get _idleMoves =>
-      _mood != MascotMood.spooked && _mood != MascotMood.celebration;
+  static bool _idleMovesIn(MascotMood mood) =>
+      mood != MascotMood.spooked && mood != MascotMood.celebration;
 
   bool get _canAnimate => !_reduceMotion && _tickersOn && _appVisible;
 
-  bool get _idleRuns => _canAnimate && _idleMoves;
+  bool get _idleRuns => _canAnimate && _idleMovesIn(_mood);
 
   /// The purr loop runs while the cat purrs and while it fades in or out.
   bool get _purrRuns => _canAnimate && (_to.purr > 0 || _base.purr > 0);
