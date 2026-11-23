@@ -52,6 +52,37 @@ void main() {
     });
   });
 
+  group('idle motion on top of a pose', () {
+    const motion = MascotMotion(
+      blink: 1,
+      earTwitchLeft: 3,
+      earTwitchRight: -2,
+      tailWag: 4,
+      breath: 1.5,
+      lookX: 1,
+      lookY: .5,
+    );
+
+    test('a blink closes the lids of an open eye', () {
+      expect(MascotPose.idle.withMotion(motion).blink, 1);
+    });
+
+    test('no blink while the slow blink is held, the rest still moves', () {
+      final pose = MascotPose.done.withMotion(motion);
+      expect(pose.blink, 0);
+      expect(pose.earTwitchLeft, 3);
+      expect(pose.earTwitchRight, -2);
+      expect(pose.tailWag, MascotPose.done.tailWag + 4);
+      expect(pose.breath, 1.5);
+      expect(pose.lookX, 1);
+    });
+
+    test('the blink fades out as the slow blink comes in', () {
+      final half = MascotPose.idle.copyWith(slowBlink: .5).withMotion(motion);
+      expect(half.blink, closeTo(.5, 1e-9));
+    });
+  });
+
   group('value semantics', () {
     test('lerp blends every new field', () {
       final mid = MascotPose.lerp(MascotPose.idle, MascotPose.celebration, .5);
@@ -70,18 +101,32 @@ void main() {
       );
     });
 
-    test('copyWith, equality and hashCode cover every new field', () {
+    test('copyWith, equality and hashCode cover every field', () {
       const base = MascotPose.idle;
       final variants = [
+        base.copyWith(furrowLeft: .1),
+        base.copyWith(furrowRight: .1),
+        base.copyWith(pupilDilation: .1),
+        base.copyWith(tuftPop: .1),
         base.copyWith(slowBlink: .1),
         base.copyWith(purr: .1),
         base.copyWith(relaxed: .1),
+        base.copyWith(curiosity: .1),
+        base.copyWith(headTilt: .1),
         base.copyWith(headShiftX: .1),
         base.copyWith(headShiftY: .1),
+        base.copyWith(tailWag: .1),
         base.copyWith(bodyPulse: .1),
         base.copyWith(pawLiftLeft: .1),
         base.copyWith(pawLiftRight: .1),
+        base.copyWith(blink: .1),
+        base.copyWith(earTwitchLeft: .1),
+        base.copyWith(earTwitchRight: .1),
+        base.copyWith(breath: .1),
+        base.copyWith(lookX: .1),
+        base.copyWith(lookY: .1),
       ];
+      expect(variants, hasLength(21));
       for (final variant in variants) {
         expect(variant, isNot(base));
         expect(variant.hashCode, isNot(base.hashCode));

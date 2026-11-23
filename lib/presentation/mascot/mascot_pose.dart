@@ -271,8 +271,10 @@ class MascotPose {
   }
 
   /// Adds the idle micro animation values of [motion] to this pose.
+  ///
+  /// No idle blink on top of the slow blink: the lids are already down.
   MascotPose withMotion(MascotMotion motion) => copyWith(
-    blink: blink + motion.blink * (1 - blink),
+    blink: blink + motion.blink * (1 - blink) * (1 - slowBlink.clamp(0.0, 1.0)),
     earTwitchLeft: earTwitchLeft + motion.earTwitchLeft,
     earTwitchRight: earTwitchRight + motion.earTwitchRight,
     tailWag: tailWag + motion.tailWag,
