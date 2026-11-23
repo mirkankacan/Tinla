@@ -3,12 +3,12 @@
 
     python tool/generate_mascot.py tool/mascot_source.html lib/presentation/mascot/mascot_art.dart
 
-The input is tool/mascot_source.html: the defs block and the four cat SVGs
+The input is tool/mascot_source.html: the defs block and the two cat SVGs
 (idle, spooked) copied from the approved mockup cat-placement-d7.html
 (docs/design is not in the repository). The idle bust is the base; the spooked
 variant supplies the tufts, the puffed tail and the small mouth. The happy
-reactions (done, celebration) are parameter edits of the idle art. The script writes `lib/presentation/mascot/mascot_art.dart`. Run it again after the art changes;
-never edit the generated file by hand.
+reactions (done, celebration) are parameter edits of the idle art. The script writes `lib/presentation/mascot/mascot_art.dart`.
+Run it again after the art changes; never edit the generated file by hand.
 
 Resolved on the way: inherited fill/stroke/opacity, element opacity (folded
 into the leaves), transforms (flattened to 2x3 matrices), clip-path references
