@@ -5,11 +5,13 @@ import '../data/datasources/audio_format.dart';
 import '../data/datasources/record_package_recorder_gateway.dart';
 import '../data/datasources/wakelock_screen_awake_policy.dart';
 import '../data/datasources/yin_pitch_detector.dart';
+import '../data/repositories/free_entitlement_repository.dart';
 import '../data/repositories/permission_handler_mic_permission_repository.dart';
 import '../data/repositories/record_audio_input_repository.dart';
 import '../data/repositories/shared_prefs_saz_settings_repository.dart';
 import '../data/repositories/shared_prefs_tuning_repository.dart';
 import '../domain/repositories/audio_input_repository.dart';
+import '../domain/repositories/entitlement_repository.dart';
 import '../domain/repositories/mic_permission_repository.dart';
 import '../domain/repositories/saz_settings_repository.dart';
 import '../domain/repositories/tuning_repository.dart';
@@ -18,6 +20,7 @@ import '../domain/services/pitch_detector.dart';
 import '../domain/services/screen_awake_policy.dart';
 import '../domain/usecases/listen_to_pitch.dart';
 import '../domain/usecases/load_saved_tuning.dart';
+import '../domain/usecases/observe_entitlement.dart';
 import '../domain/usecases/request_mic_permission.dart';
 import '../domain/usecases/save_tuning.dart';
 import 'tuner_notifier.dart';
@@ -46,6 +49,16 @@ final tuningRepositoryProvider = Provider<TuningRepository>(
 /// Stored saz settings.
 final sazSettingsRepositoryProvider = Provider<SazSettingsRepository>(
   (ref) => SharedPrefsSazSettingsRepository(),
+);
+
+/// Pro purchase state; free-only until the billing adapter lands (Task 10).
+final entitlementRepositoryProvider = Provider<EntitlementRepository>(
+  (ref) => FreeEntitlementRepository(),
+);
+
+/// Entitlement stream use case.
+final observeEntitlementProvider = Provider<ObserveEntitlement>(
+  (ref) => ObserveEntitlement(ref.watch(entitlementRepositoryProvider)),
 );
 
 /// Pitch stream use case.

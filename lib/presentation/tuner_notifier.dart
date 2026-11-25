@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/entities/entitlement.dart';
 import '../domain/entities/pitch_frame.dart';
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
@@ -12,9 +13,11 @@ import '../domain/services/done_feedback.dart';
 import '../domain/services/pitch_smoother.dart' show defaultWarmMemoryFrames;
 import '../domain/services/string_done_tracker.dart';
 import '../domain/services/string_matcher.dart';
+import '../domain/services/tier_policy.dart';
 import '../domain/tunings.dart';
 import '../domain/usecases/listen_to_pitch.dart';
 import '../domain/usecases/load_saved_tuning.dart';
+import '../domain/usecases/observe_entitlement.dart';
 import '../domain/usecases/request_mic_permission.dart';
 import '../domain/usecases/save_tuning.dart';
 import 'providers.dart';
@@ -24,10 +27,27 @@ import 'tuner_state.dart';
 /// stays on screen after the pitch is lost.
 const displayHoldFrames = 22;
 
+/// Whether [TunerNotifier.selectTuning] changed the tuning.
+enum SelectTuningResult {
+  /// The tuning is now active.
+  applied,
+
+  /// Pro only: nothing changed, the UI should offer the paywall.
+  locked,
+}
+
 /// Owns the tuner session: mic stream, selection, matching and persistence.
 class TunerNotifier extends Notifier<TunerState> {
   final StringDoneTracker _tracker = StringDoneTracker();
   StreamSubscription<PitchFrame>? _subscription;
+
+  /// Free until the entitlement source says otherwise: a locked tuning is never
+  /// shown to someone who has not paid.
+  Entitlement _entitlement = Entitlement.free;
+
+  /// Completes with the first entitlement value, so a Pro user's saved tuning
+  /// is not reset by a read that runs before it arrives.
+  final Completer<void> _entitlementReady = Completer<void>();
   int _session = 0;
   Tuning _baseTuning = standardTuning;
   SazSettings _sazSettings = const SazSettings();
@@ -60,6 +80,8 @@ class TunerNotifier extends Notifier<TunerState> {
   Duration Function() get _now => ref.read(clockProvider);
   Duration get _feedbackMute => ref.read(feedbackMuteProvider);
   SaveTuning get _saveTuning => ref.read(saveTuningProvider);
+  ObserveEntitlement get _observeEntitlement =>
+      ref.read(observeEntitlementProvider);
   SazSettingsRepository get _sazRepository =>
       ref.read(sazSettingsRepositoryProvider);
 
@@ -70,9 +92,15 @@ class TunerNotifier extends Notifier<TunerState> {
 
   @override
   TunerState build() {
+    // A failing billing source must not stop the tuner: it stays free.
+    final entitlementSubscription = _observeEntitlement().listen(
+      _onEntitlement,
+      onError: (Object _) => _markEntitlementReady(),
+    );
     ref.onDispose(() {
       _session++;
       unawaited(_subscription?.cancel());
+      unawaited(entitlementSubscription.cancel());
     });
     return Listening(
       tuning: _baseTuning,
@@ -85,7 +113,9 @@ class TunerNotifier extends Notifier<TunerState> {
   Future<void> start() async {
     final session = ++_session;
     await _cancelSubscription();
-    final tuning = await _loadSavedTuning();
+    await _entitlementReady.future;
+    // Not persisted: the saved Pro tuning returns once Pro is back.
+    final tuning = resolveAvailable(await _loadSavedTuning(), _entitlement);
     final sazSettings = await _sazRepository.read();
     final permission = await _requestMicPermission();
     if (session != _session) return;
@@ -118,13 +148,21 @@ class TunerNotifier extends Notifier<TunerState> {
   ///
   /// Takes the BASE tuning (from `tuningsFor`), never `state.tuning`, which is
   /// the saz-transposed effective tuning for baglama.
-  Future<void> selectTuning(Tuning tuning) async {
+  ///
+  /// A tuning the user has not unlocked changes nothing and returns
+  /// [SelectTuningResult.locked].
+  Future<SelectTuningResult> selectTuning(Tuning tuning) async {
+    await _entitlementReady.future;
+    if (!isTuningAvailable(tuning, _entitlement)) {
+      return SelectTuningResult.locked;
+    }
     _baseTuning = tuning;
     _manualStringIndex = null;
     _endHold();
     _resetDone();
     _publish();
     await _saveTuning(tuning);
+    return SelectTuningResult.applied;
   }
 
   /// Switches to the default tuning of [instrument] and persists it.
@@ -163,6 +201,23 @@ class TunerNotifier extends Notifier<TunerState> {
     _resetDone();
     _publish();
     await _sazRepository.write(settings);
+  }
+
+  void _markEntitlementReady() {
+    if (!_entitlementReady.isCompleted) _entitlementReady.complete();
+  }
+
+  void _onEntitlement(Entitlement next) {
+    _entitlement = next;
+    _markEntitlementReady();
+    if (!isTuningAvailable(_baseTuning, next)) {
+      // Pro dropped away under a Pro tuning: back to the default, not persisted.
+      _baseTuning = resolveAvailable(_baseTuning, next);
+      _manualStringIndex = null;
+      _endHold();
+      _resetDone();
+    }
+    _publish();
   }
 
   void _onMicError(Object error) {
@@ -270,6 +325,7 @@ class TunerNotifier extends Notifier<TunerState> {
             manualStringIndex: _manualStringIndex,
             doneIndices: _doneIndices,
             sazSettings: _sazSettings,
+            entitlement: _entitlement,
           )
         : Detected(
             tuning: tuning,
@@ -279,6 +335,7 @@ class TunerNotifier extends Notifier<TunerState> {
             doneIndices: _doneIndices,
             sazSettings: _sazSettings,
             stale: stale,
+            entitlement: _entitlement,
           );
   }
 

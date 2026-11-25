@@ -39,9 +39,10 @@ class FakeTunerNotifier extends TunerNotifier {
   Future<void> stopListening() async => calls.add('stopListening');
 
   @override
-  Future<void> selectTuning(Tuning tuning) async {
+  Future<SelectTuningResult> selectTuning(Tuning tuning) async {
     lastSelectedTuning = tuning;
     calls.add('selectTuning(${tuning.id})');
+    return SelectTuningResult.applied;
   }
 
   @override

@@ -1,3 +1,4 @@
+import '../domain/entities/entitlement.dart';
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
 import '../domain/services/string_matcher.dart';
@@ -30,6 +31,7 @@ class Listening extends TunerState {
     required this.manualStringIndex,
     required this.doneIndices,
     this.sazSettings = const SazSettings(),
+    this.entitlement = Entitlement.free,
   });
 
   /// The effective tuning: transposed by the saz offset for baglama.
@@ -43,6 +45,9 @@ class Listening extends TunerState {
 
   /// Current saz size and shift (used for baglama only).
   final SazSettings sazSettings;
+
+  /// What the user may use.
+  final Entitlement entitlement;
 }
 
 /// A pitch was detected and matched against the tuning.
@@ -55,6 +60,7 @@ class Detected extends TunerState {
     required this.doneIndices,
     this.sazSettings = const SazSettings(),
     this.stale = false,
+    this.entitlement = Entitlement.free,
   });
 
   /// The effective tuning: transposed by the saz offset for baglama.
@@ -78,4 +84,7 @@ class Detected extends TunerState {
 
   /// Current saz size and shift (used for baglama only).
   final SazSettings sazSettings;
+
+  /// What the user may use.
+  final Entitlement entitlement;
 }
