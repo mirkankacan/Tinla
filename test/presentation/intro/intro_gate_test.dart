@@ -1,0 +1,80 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tinla/presentation/instrument_headstock.dart';
+import 'package:tinla/presentation/intro/intro_gate.dart';
+import 'package:tinla/presentation/intro/intro_timeline.dart';
+import 'package:tinla/presentation/theme.dart';
+
+class _Probe extends StatefulWidget {
+  const _Probe(this.onInit);
+  final VoidCallback onInit;
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('tuner', key: Key('tuner'));
+}
+
+void main() {
+  late int probeInits;
+
+  Future<void> pumpGate(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      theme: buildTunerTheme(),
+      home: IntroGate(child: _Probe(() => probeInits++)),
+    ),
+  );
+
+  setUp(() => probeInits = 0);
+
+  testWidgets('plays over a tuner that is already built, then reveals it', (
+    tester,
+  ) async {
+    await pumpGate(tester);
+    expect(find.byKey(const Key('intro-overlay')), findsOneWidget);
+    expect(find.byKey(const Key('tuner')), findsOneWidget);
+    expect(probeInits, 1);
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(find.byType(InstrumentHeadstock), findsOneWidget);
+
+    await tester.pump(introDuration);
+    await tester.pump();
+    expect(find.byKey(const Key('intro-overlay')), findsNothing);
+    expect(find.byKey(const Key('tuner')), findsOneWidget);
+    expect(probeInits, 1, reason: 'the tuner is not rebuilt from scratch');
+  });
+
+  testWidgets('a tap skips the intro at once', (tester) async {
+    await pumpGate(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const Key('intro-overlay')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('intro-overlay')), findsNothing);
+    expect(probeInits, 1);
+  });
+
+  testWidgets('does not play when the system removes animations', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await pumpGate(tester);
+
+    expect(find.byKey(const Key('intro-overlay')), findsNothing);
+    expect(find.byKey(const Key('tuner')), findsOneWidget);
+  });
+}

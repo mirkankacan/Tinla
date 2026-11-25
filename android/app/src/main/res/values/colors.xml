@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#E9C9A0</color>
+    <!-- The app's dark ground (theme.dart ink): the system splash and the first Flutter frame must match. -->
+    <color name="splash_background">#101820</color>
 </resources>

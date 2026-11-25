@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'presentation/intro/intro_gate.dart';
 import 'presentation/theme.dart';
 import 'presentation/tuner_screen.dart';
 
@@ -17,6 +18,6 @@ class TinlaApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: buildTunerTheme(),
     themeMode: ThemeMode.dark,
-    home: const TunerScreen(),
+    home: const IntroGate(child: TunerScreen()),
   );
 }
