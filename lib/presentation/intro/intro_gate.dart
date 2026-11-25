@@ -52,12 +52,17 @@ class _IntroGateState extends State<IntroGate>
       _finished = true;
       return;
     }
-    _controller.forward();
-    // Compile the cat after the first frame so that frame is not spent on it.
+    // The first frame builds the tuner underneath and is slow, and compiling
+    // the cat stalls the next one. The clock runs on wall time, so starting it
+    // earlier would spend the storyboard inside those stalls: it starts on the
+    // frame after both, while the logo stays up.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       MascotRig.warm();
       setState(() => _catReady = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.forward();
+      });
     });
   }
 

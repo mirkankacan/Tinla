@@ -27,14 +27,46 @@ class _ProbeState extends State<_Probe> {
 void main() {
   late int probeInits;
 
-  Future<void> pumpGate(WidgetTester tester) => tester.pumpWidget(
-    MaterialApp(
-      theme: buildTunerTheme(),
-      home: IntroGate(child: _Probe(() => probeInits++)),
-    ),
-  );
+  /// Builds the app and runs the two frames after which the clock starts.
+  Future<void> pumpGate(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTunerTheme(),
+        home: IntroGate(child: _Probe(() => probeInits++)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+  }
 
   setUp(() => probeInits = 0);
+
+  testWidgets('the storyboard does not advance before the clock starts', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTunerTheme(),
+        home: IntroGate(child: _Probe(() => probeInits++)),
+      ),
+    );
+    // A long stall in the first frame must not eat into the intro.
+    await tester.binding.delayed(const Duration(seconds: 5));
+    await tester.pump();
+    expect(find.byKey(const Key('intro-overlay')), findsOneWidget);
+    expect(find.byType(InstrumentHeadstock), findsOneWidget);
+    final opacity = tester
+        .widget<Opacity>(
+          find
+              .ancestor(
+                of: find.byType(InstrumentHeadstock),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    expect(opacity, 0, reason: 'still on the logo');
+  });
 
   testWidgets('plays over a tuner that is already built, then reveals it', (
     tester,
