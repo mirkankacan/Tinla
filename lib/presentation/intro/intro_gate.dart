@@ -1,19 +1,23 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-import '../../domain/tunings.dart';
-import '../instrument_headstock.dart';
-import '../mascot/mascot_painter.dart';
-import '../mascot/mascot_pose.dart';
-import '../mascot/mascot_rig.dart';
+import '../theme.dart';
+import '../turkish_case.dart';
+import 'intro_logo_painter.dart';
 import 'intro_timeline.dart';
 
-/// The splash logo, drawn at the size of the native Android splash icon so the
-/// hand-over from the system splash does not jump.
-const introLogoAsset = 'assets/brand/icon-foreground-1024.png';
+/// The logo box, the size of the native Android splash icon, so the hand-over
+/// from the system splash does not jump.
 const _logoSize = 288.0;
-const _headstockMaxWidth = 360.0;
-const _catHeight = 96.0;
-const _catWidth = 110.0;
+
+/// How far the logo rises to make room for the wordmark.
+const _logoRise = 36.0;
+
+/// Wordmark centre below the screen centre, and how far it slides up into it.
+const _wordOffset = 128.0;
+const _wordSlide = 16.0;
+const _wordSize = 44.0;
 
 /// Plays the opening animation over [child] once per cold start.
 ///
@@ -41,7 +45,6 @@ class _IntroGateState extends State<IntroGate>
         });
   bool _started = false;
   bool _finished = false;
-  bool _catReady = false;
 
   @override
   void didChangeDependencies() {
@@ -52,17 +55,17 @@ class _IntroGateState extends State<IntroGate>
       _finished = true;
       return;
     }
-    // The first frame builds the tuner underneath and is slow, and compiling
-    // the cat stalls the next one. The clock runs on wall time, so starting it
-    // earlier would spend the storyboard inside those stalls: it starts on the
-    // frame after both, while the logo stays up.
+    // The first frame builds the tuner underneath and is slow, and the tuner's
+    // cat compiles its art right after it. The clock runs on wall time, so
+    // starting it earlier would spend the storyboard inside those stalls: it
+    // starts on the frame after both, while the logo stays up.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      MascotRig.warm();
-      setState(() => _catReady = true);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _controller.forward();
-      });
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) _controller.forward();
+        })
+        ..scheduleFrame();
     });
   }
 
@@ -100,7 +103,6 @@ class _IntroGateState extends State<IntroGate>
                 animation: _controller,
                 builder: (context, _) => _IntroOverlay(
                   frame: introFrame(introDuration * _controller.value),
-                  catReady: _catReady,
                 ),
               ),
             ),
@@ -111,79 +113,56 @@ class _IntroGateState extends State<IntroGate>
 }
 
 class _IntroOverlay extends StatelessWidget {
-  const _IntroOverlay({required this.frame, required this.catReady});
+  const _IntroOverlay({required this.frame});
 
   final IntroFrame frame;
-  final bool catReady;
 
   @override
   Widget build(BuildContext context) {
-    final active = frame.activeString;
+    final colors = TunerColors.of(context);
+    final ink = Theme.of(context).colorScheme.surface;
     return Opacity(
       opacity: frame.overlayOpacity,
       child: ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
+        color: ink,
         child: Stack(
           fit: StackFit.expand,
           children: [
             Center(
-              child: Opacity(
-                opacity: frame.logoOpacity,
-                child: Transform.scale(
-                  scale: frame.logoScale,
-                  child: Image.asset(
-                    introLogoAsset,
-                    width: _logoSize,
-                    height: _logoSize,
-                    cacheWidth: (_logoSize * 3).round(),
+              child: Transform.translate(
+                offset: Offset(0, -_logoRise * frame.lift),
+                child: Transform.rotate(
+                  angle: frame.swayDegrees * math.pi / 180,
+                  child: CustomPaint(
+                    size: const Size.square(_logoSize),
+                    painter: IntroLogoPainter(
+                      frame: frame,
+                      body: colors.copper,
+                      shadow: colors.copperDeep,
+                      light: colors.copperLight,
+                      ink: ink,
+                      string: logoStringColor,
+                      litString: colors.enamelWhite,
+                    ),
                   ),
                 ),
               ),
             ),
-            Opacity(
-              opacity: frame.headstockOpacity,
-              child: SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: _headstockMaxWidth,
-                          ),
-                          child: InstrumentHeadstock(
-                            tuning: standardTuning,
-                            detectedIndex: active,
-                            detectedInTune: active != null,
-                            lockedIndex: null,
-                            doneIndices: {
-                              for (var i = 0; i < frame.doneCount; i++) i,
-                            },
-                            onTapString: (_) {},
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: _catWidth,
-                      height: _catHeight,
-                      child: catReady && frame.catOpacity > 0
-                          ? Opacity(
-                              opacity: frame.catOpacity,
-                              child: CustomPaint(
-                                painter: KaramukPainter(
-                                  pose: MascotPose.lerp(
-                                    MascotPose.idle,
-                                    MascotPose.done,
-                                    frame.catBlink,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : null,
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+            Center(
+              child: Transform.translate(
+                offset: Offset(0, _wordOffset + _wordSlide * (1 - frame.lift)),
+                child: Opacity(
+                  opacity: frame.lift,
+                  child: Text(
+                    turkishUpper('Tınla'),
+                    style: tunerText(
+                      size: _wordSize,
+                      weight: 800,
+                      width: 112,
+                      spacingEm: 0.22,
+                      color: colors.copperLight,
+                    ).copyWith(decoration: TextDecoration.none),
+                  ),
                 ),
               ),
             ),

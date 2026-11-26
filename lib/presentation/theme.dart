@@ -173,6 +173,9 @@ TextStyle tunerText({
   color: color,
 );
 
+/// The strings of the logo, the same as in `assets/brand/tinla-foreground.svg`.
+const logoStringColor = Color(0xFFF4D9B8);
+
 /// The one dark [ThemeData] of the app (no light theme).
 ThemeData buildTunerTheme() {
   const colors = TunerColors.standard;

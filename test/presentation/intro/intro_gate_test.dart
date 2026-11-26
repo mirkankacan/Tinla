@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tinla/presentation/instrument_headstock.dart';
 import 'package:tinla/presentation/intro/intro_gate.dart';
+import 'package:tinla/presentation/intro/intro_logo_painter.dart';
 import 'package:tinla/presentation/intro/intro_timeline.dart';
 import 'package:tinla/presentation/theme.dart';
 
@@ -23,6 +23,13 @@ class _ProbeState extends State<_Probe> {
   @override
   Widget build(BuildContext context) => const Text('tuner', key: Key('tuner'));
 }
+
+IntroFrame _paintedFrame(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((paint) => paint.painter)
+    .whereType<IntroLogoPainter>()
+    .single
+    .frame;
 
 void main() {
   late int probeInits;
@@ -54,18 +61,9 @@ void main() {
     await tester.binding.delayed(const Duration(seconds: 5));
     await tester.pump();
     expect(find.byKey(const Key('intro-overlay')), findsOneWidget);
-    expect(find.byType(InstrumentHeadstock), findsOneWidget);
-    final opacity = tester
-        .widget<Opacity>(
-          find
-              .ancestor(
-                of: find.byType(InstrumentHeadstock),
-                matching: find.byType(Opacity),
-              )
-              .first,
-        )
-        .opacity;
-    expect(opacity, 0, reason: 'still on the logo');
+    final frame = _paintedFrame(tester);
+    expect(frame.overlayOpacity, 1);
+    expect(frame.bends, everyElement(0), reason: 'still the splash logo');
   });
 
   testWidgets('plays over a tuner that is already built, then reveals it', (
@@ -76,8 +74,9 @@ void main() {
     expect(find.byKey(const Key('tuner')), findsOneWidget);
     expect(probeInits, 1);
 
-    await tester.pump(const Duration(milliseconds: 1200));
-    expect(find.byType(InstrumentHeadstock), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1600));
+    expect(_paintedFrame(tester).lift, 1);
+    expect(find.text('TINLA'), findsOneWidget);
 
     await tester.pump(introDuration);
     await tester.pump();

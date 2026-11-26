@@ -1,73 +1,63 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tinla/presentation/intro/intro_timeline.dart';
 
+Iterable<IntroFrame> _storyboard() sync* {
+  for (var ms = 0; ms <= introDuration.inMilliseconds; ms += 5) {
+    yield introFrame(Duration(milliseconds: ms));
+  }
+}
+
 void main() {
-  test('starts on the logo with nothing plucked', () {
-    final frame = introFrame(Duration.zero);
-    expect(frame.logoOpacity, 1);
-    expect(frame.headstockOpacity, 0);
-    expect(frame.activeString, isNull);
-    expect(frame.doneCount, 0);
-    expect(frame.catOpacity, 0);
-    expect(frame.overlayOpacity, 1);
+  test('starts as the still splash logo', () {
+    for (final t in [Duration.zero, const Duration(seconds: -1)]) {
+      final frame = introFrame(t);
+      expect(frame.bends, everyElement(0));
+      expect(frame.lit, everyElement(isFalse));
+      expect(frame.swayDegrees, 0);
+      expect(frame.curlDraw, 1);
+      expect(frame.lift, 0);
+      expect(frame.overlayOpacity, 1);
+    }
   });
 
-  test('ends with every string done, the cat shown and the overlay gone', () {
+  test('ends settled, with the wordmark up and the overlay gone', () {
     for (final t in [introDuration, introDuration * 2]) {
       final frame = introFrame(t);
-      expect(frame.doneCount, introStringCount);
-      expect(frame.activeString, isNull);
-      expect(frame.catBlink, 1);
-      expect(frame.headstockOpacity, 1);
-      expect(frame.logoOpacity, 0);
+      expect(frame.bends, everyElement(closeTo(0, 0.1)));
+      expect(frame.lit, everyElement(isFalse));
+      expect(frame.curlDraw, 1);
+      expect(frame.lift, 1);
       expect(frame.overlayOpacity, 0);
     }
   });
 
-  test('negative time is clamped to the start', () {
-    expect(introFrame(const Duration(seconds: -1)).overlayOpacity, 1);
-    expect(introFrame(const Duration(seconds: -1)).doneCount, 0);
-  });
-
-  test('strings are plucked in order, one at a time, and stay done', () {
-    final seen = <int>[];
-    var lastDone = 0;
-    for (var ms = 0; ms <= introDuration.inMilliseconds; ms += 10) {
-      final frame = introFrame(Duration(milliseconds: ms));
-      expect(frame.doneCount, greaterThanOrEqualTo(lastDone));
-      lastDone = frame.doneCount;
-      final active = frame.activeString;
-      if (active != null) {
-        expect(active, frame.doneCount, reason: 'active is the next string');
-        if (seen.isEmpty || seen.last != active) seen.add(active);
+  test('the strings are plucked one after another, first to last', () {
+    final order = <int>[];
+    for (final frame in _storyboard()) {
+      for (var string = 0; string < introStringCount; string++) {
+        if (frame.lit[string] && !order.contains(string)) order.add(string);
       }
     }
-    expect(seen, [0, 1, 2, 3, 4, 5]);
+    expect(order, [0, 1, 2, 3, 4, 5]);
   });
 
-  test('logo and headstock cross-fade and values stay in range', () {
-    for (var ms = 0; ms <= introDuration.inMilliseconds; ms += 10) {
-      final frame = introFrame(Duration(milliseconds: ms));
-      expect(frame.logoOpacity + frame.headstockOpacity, closeTo(1, 1e-9));
-      for (final value in [
-        frame.logoOpacity,
-        frame.headstockOpacity,
-        frame.catOpacity,
-        frame.catBlink,
-        frame.overlayOpacity,
-      ]) {
-        expect(value, inInclusiveRange(0, 1));
+  test('every string really bends and values stay in range', () {
+    final peak = List<double>.filled(introStringCount, 0);
+    for (final frame in _storyboard()) {
+      for (var string = 0; string < introStringCount; string++) {
+        final bend = frame.bends[string].abs();
+        if (bend > peak[string]) peak[string] = bend;
       }
-      expect(frame.logoScale, greaterThanOrEqualTo(1));
+      expect(frame.curlDraw, inInclusiveRange(0, 1));
+      expect(frame.lift, inInclusiveRange(0, 1));
+      expect(frame.overlayOpacity, inInclusiveRange(0, 1));
     }
+    expect(peak, everyElement(inInclusiveRange(4, 7)));
   });
 
-  test('the overlay only fades after every string is done', () {
-    for (var ms = 0; ms <= introDuration.inMilliseconds; ms += 10) {
-      final frame = introFrame(Duration(milliseconds: ms));
-      if (frame.overlayOpacity < 1) {
-        expect(frame.doneCount, introStringCount);
-      }
+  test('the overlay only fades after the wordmark is fully shown', () {
+    for (final frame in _storyboard()) {
+      if (frame.overlayOpacity < 1) expect(frame.lift, 1);
     }
   });
 }
