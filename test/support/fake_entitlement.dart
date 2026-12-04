@@ -22,12 +22,24 @@ class FakeEntitlementRepository implements EntitlementRepository {
     yield* _changes.stream;
   }
 
-  @override
-  Future<PurchaseOutcome> purchasePro() async => PurchaseOutcome.success;
+  /// What the next [purchasePro] returns.
+  PurchaseOutcome outcome = PurchaseOutcome.success;
+
+  /// The price the store reports.
+  String? price;
+
+  int purchaseCalls = 0;
+  int restoreCalls = 0;
 
   @override
-  Future<void> restore() async {}
+  Future<PurchaseOutcome> purchasePro() async {
+    purchaseCalls++;
+    return outcome;
+  }
 
   @override
-  String? get proPrice => null;
+  Future<void> restore() async => restoreCalls++;
+
+  @override
+  String? get proPrice => price;
 }

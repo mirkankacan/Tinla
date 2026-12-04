@@ -1,9 +1,12 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/misc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tinla/domain/entities/saz_settings.dart';
 import 'package:tinla/domain/entities/tuning.dart';
 import 'package:tinla/domain/repositories/mic_permission_repository.dart';
 import 'package:tinla/domain/services/screen_awake_policy.dart';
 import 'package:tinla/domain/services/string_matcher.dart';
+import 'package:tinla/presentation/providers.dart';
 import 'package:tinla/presentation/tuner_notifier.dart';
 import 'package:tinla/presentation/tuner_state.dart';
 
@@ -13,6 +16,11 @@ Future<void> loadTunerFont() async {
     ..addFont(rootBundle.load('assets/fonts/Archivo-Variable.ttf'));
   await loader.load();
 }
+
+/// Replaces the real ad banner, which needs the platform plugin.
+final Override noAdBanner = bannerBuilderProvider.overrideWithValue(
+  (_) => const SizedBox.shrink(),
+);
 
 /// A notifier that records calls and shows a state set by the test.
 class FakeTunerNotifier extends TunerNotifier {
@@ -25,6 +33,9 @@ class FakeTunerNotifier extends TunerNotifier {
 
   /// The base tuning passed to the last `selectTuning`.
   Tuning? lastSelectedTuning;
+
+  /// What `selectTuning` answers.
+  SelectTuningResult selectResult = SelectTuningResult.applied;
 
   @override
   TunerState build() => _initial;
@@ -42,7 +53,7 @@ class FakeTunerNotifier extends TunerNotifier {
   Future<SelectTuningResult> selectTuning(Tuning tuning) async {
     lastSelectedTuning = tuning;
     calls.add('selectTuning(${tuning.id})');
-    return SelectTuningResult.applied;
+    return selectResult;
   }
 
   @override

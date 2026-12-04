@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/entities/entitlement.dart';
 import '../domain/entities/tuning.dart';
+import '../domain/services/tier_policy.dart';
 import '../domain/tunings.dart';
 import 'theme.dart';
 import 'turkish_case.dart';
@@ -16,6 +18,7 @@ class TuningPicker extends StatelessWidget {
   const TuningPicker({
     required this.instrument,
     required this.currentTuningId,
+    required this.entitlement,
     required this.onSelect,
     super.key,
   });
@@ -26,7 +29,11 @@ class TuningPicker extends StatelessWidget {
   /// Id of the tuning in use.
   final String currentTuningId;
 
-  /// Called with the chosen catalogue tuning.
+  /// Decides which rows carry a Pro lock.
+  final Entitlement entitlement;
+
+  /// Called with the chosen catalogue tuning, locked ones included: the
+  /// caller opens the paywall.
   final ValueChanged<Tuning> onSelect;
 
   /// Opens the picker as a modal bottom sheet.
@@ -34,6 +41,7 @@ class TuningPicker extends StatelessWidget {
     BuildContext context, {
     required Instrument instrument,
     required String currentTuningId,
+    required Entitlement entitlement,
     required ValueChanged<Tuning> onSelect,
   }) => showModalBottomSheet<void>(
     context: context,
@@ -42,6 +50,7 @@ class TuningPicker extends StatelessWidget {
     builder: (sheetContext) => TuningPicker(
       instrument: instrument,
       currentTuningId: currentTuningId,
+      entitlement: entitlement,
       onSelect: (tuning) {
         Navigator.of(sheetContext).pop();
         onSelect(tuning);
@@ -74,6 +83,7 @@ class TuningPicker extends StatelessWidget {
             _TuningRow(
               tuning: tuning,
               isCurrent: tuning.id == currentTuningId,
+              isLocked: !isTuningAvailable(tuning, entitlement),
               onTap: () => onSelect(tuning),
             ),
         ],
@@ -86,11 +96,13 @@ class _TuningRow extends StatelessWidget {
   const _TuningRow({
     required this.tuning,
     required this.isCurrent,
+    required this.isLocked,
     required this.onTap,
   });
 
   final Tuning tuning;
   final bool isCurrent;
+  final bool isLocked;
   final VoidCallback onTap;
 
   @override
@@ -156,6 +168,14 @@ class _TuningRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (isLocked)
+                  Icon(
+                    Icons.lock_outline,
+                    key: Key('tuning-locked-${tuning.id}'),
+                    semanticLabel: 'Pro',
+                    color: colors.muted,
+                    size: 22,
+                  ),
                 if (isCurrent)
                   Icon(
                     Icons.check,

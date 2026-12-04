@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/ads/ad_banner.dart';
 import '../data/datasources/audio_done_feedback.dart';
 import '../data/datasources/audio_format.dart';
 import '../data/datasources/entitlement_cache.dart';
@@ -23,8 +24,11 @@ import '../domain/services/screen_awake_policy.dart';
 import '../domain/usecases/listen_to_pitch.dart';
 import '../domain/usecases/load_saved_tuning.dart';
 import '../domain/usecases/observe_entitlement.dart';
+import '../domain/usecases/purchase_pro.dart';
 import '../domain/usecases/request_mic_permission.dart';
+import '../domain/usecases/restore_purchases.dart';
 import '../domain/usecases/save_tuning.dart';
+import 'ad_slot.dart';
 import 'tuner_notifier.dart';
 import 'tuner_state.dart';
 
@@ -66,6 +70,22 @@ final entitlementRepositoryProvider = Provider<EntitlementRepository>((ref) {
 /// Entitlement stream use case.
 final observeEntitlementProvider = Provider<ObserveEntitlement>(
   (ref) => ObserveEntitlement(ref.watch(entitlementRepositoryProvider)),
+);
+
+/// Pro purchase use case.
+final purchaseProProvider = Provider<PurchasePro>(
+  (ref) => PurchasePro(ref.watch(entitlementRepositoryProvider)),
+);
+
+/// Purchase restore use case.
+final restorePurchasesProvider = Provider<RestorePurchases>(
+  (ref) => RestorePurchases(ref.watch(entitlementRepositoryProvider)),
+);
+
+/// The AdMob banner; tests replace it.
+final bannerBuilderProvider = Provider<BannerBuilder>(
+  (ref) =>
+      (_) => const AdBanner(),
 );
 
 /// Pitch stream use case.

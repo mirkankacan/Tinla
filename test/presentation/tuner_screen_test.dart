@@ -52,6 +52,7 @@ _pump(WidgetTester tester, TunerState state) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        noAdBanner,
         tunerProvider.overrideWith(() => notifier),
         micPermissionRepositoryProvider.overrideWithValue(permission),
         screenAwakePolicyProvider.overrideWithValue(awake),
@@ -342,6 +343,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            noAdBanner,
             tunerProvider.overrideWith(
               () => FakeTunerNotifier(
                 detectedState(tuning: _guitar, stringIndex: 1, cents: 0),
@@ -519,7 +521,7 @@ void main() {
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [tunerProvider.overrideWith(() => notifier)],
+          overrides: [noAdBanner, tunerProvider.overrideWith(() => notifier)],
           child: MaterialApp(
             theme: buildTunerTheme(),
             home: const TunerScreen(),
@@ -958,7 +960,7 @@ void main() {
       final notifier = FakeTunerNotifier(_listening(_guitar));
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [tunerProvider.overrideWith(() => notifier)],
+          overrides: [noAdBanner, tunerProvider.overrideWith(() => notifier)],
           child: MaterialApp(
             theme: buildTunerTheme(),
             home: const TunerScreen(),

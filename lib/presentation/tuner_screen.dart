@@ -5,13 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/entities/entitlement.dart';
 import '../domain/entities/saz_settings.dart';
 import '../domain/entities/tuning.dart';
 import '../domain/services/screen_awake_policy.dart';
 import '../domain/services/string_matcher.dart';
+import 'ad_slot.dart';
 import 'instrument_headstock.dart';
 import 'mascot/karamuk.dart';
 import 'needle_gauge.dart';
+import 'paywall_sheet.dart';
 import 'permission_view.dart';
 import 'providers.dart';
 import 'sap_sheet.dart';
@@ -117,33 +120,50 @@ class _TunerScreenState extends ConsumerState<TunerScreen> {
           systemNavigationBarColor: Theme.of(context).colorScheme.surface,
         ),
         child: SafeArea(
-          child: switch (state) {
-            PermissionRequired(:final permanentlyDenied) => PermissionView(
-              permanentlyDenied: permanentlyDenied,
-              onRetry: () => _notifier.start(),
-              onOpenSettings: () =>
-                  ref.read(micPermissionRepositoryProvider).openSettings(),
-            ),
-            MicUnavailable() => StatusPanel(
-              title: 'Mikrofon Açılamadı',
-              message:
-                  'Ses kaynağı başlatılamadı. Başka bir uygulama mikrofonu '
-                  'kullanıyor olabilir.',
-              action: (
-                label: 'Yeniden Dene',
-                onPressed: () => _notifier.start(),
-                key: const Key('mic-retry'),
+          child: Column(
+            children: [
+              Expanded(
+                child: switch (state) {
+                  PermissionRequired(:final permanentlyDenied) =>
+                    PermissionView(
+                      permanentlyDenied: permanentlyDenied,
+                      onRetry: () => _notifier.start(),
+                      onOpenSettings: () => ref
+                          .read(micPermissionRepositoryProvider)
+                          .openSettings(),
+                    ),
+                  MicUnavailable() => StatusPanel(
+                    title: 'Mikrofon Açılamadı',
+                    message:
+                        'Ses kaynağı başlatılamadı. Başka bir uygulama mikrofonu '
+                        'kullanıyor olabilir.',
+                    action: (
+                      label: 'Yeniden Dene',
+                      onPressed: () => _notifier.start(),
+                      key: const Key('mic-retry'),
+                    ),
+                  ),
+                  Listening() => _TunerBody(
+                    view: _TunerView.listening(state),
+                    notifier: _notifier,
+                  ),
+                  Detected() => _TunerBody(
+                    view: _TunerView.detected(state),
+                    notifier: _notifier,
+                  ),
+                },
               ),
-            ),
-            Listening() => _TunerBody(
-              view: _TunerView.listening(state),
-              notifier: _notifier,
-            ),
-            Detected() => _TunerBody(
-              view: _TunerView.detected(state),
-              notifier: _notifier,
-            ),
-          },
+              // Its own row under the tuner, never over the needle.
+              AdSlot(
+                entitlement: switch (state) {
+                  Listening(:final entitlement) => entitlement,
+                  Detected(:final entitlement) => entitlement,
+                  _ => null,
+                },
+                builder: ref.watch(bannerBuilderProvider),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -157,6 +177,7 @@ class _TunerView {
       manualIndex = state.manualStringIndex,
       doneIndices = state.doneIndices,
       saz = state.sazSettings,
+      entitlement = state.entitlement,
       frequency = null,
       match = null,
       stale = false;
@@ -166,6 +187,7 @@ class _TunerView {
       manualIndex = state.manualStringIndex,
       doneIndices = state.doneIndices,
       saz = state.sazSettings,
+      entitlement = state.entitlement,
       frequency = state.frequency,
       match = state.match,
       stale = state.stale;
@@ -174,6 +196,7 @@ class _TunerView {
   final int? manualIndex;
   final Set<int> doneIndices;
   final SazSettings saz;
+  final Entitlement entitlement;
   final double? frequency;
   final MatchResult? match;
 
@@ -233,7 +256,14 @@ class _TunerBody extends StatelessWidget {
                           context,
                           instrument: view.tuning.instrument,
                           currentTuningId: view.tuning.id,
-                          onSelect: notifier.selectTuning,
+                          entitlement: view.entitlement,
+                          onSelect: (tuning) async {
+                            final result = await notifier.selectTuning(tuning);
+                            if (result == SelectTuningResult.locked &&
+                                context.mounted) {
+                              await PaywallSheet.show(context);
+                            }
+                          },
                         ),
                       ),
                     ),
