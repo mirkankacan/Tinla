@@ -20,6 +20,7 @@ import 'package:tinla/presentation/tuner_notifier.dart';
 import 'package:tinla/presentation/tuner_state.dart';
 
 import '../support/fake_audio.dart';
+import '../support/fake_entitlement.dart';
 
 /// Window of [frequency, level]; a frequency of 0 is unpitched.
 class _LevelDetector implements PitchDetector {
@@ -115,6 +116,9 @@ void main() {
         tuningRepositoryProvider.overrideWithValue(tuningRepository),
         sazSettingsRepositoryProvider.overrideWithValue(sazRepository),
         doneFeedbackProvider.overrideWithValue(feedback),
+        entitlementRepositoryProvider.overrideWithValue(
+          FakeEntitlementRepository(),
+        ),
         clockProvider.overrideWithValue(() => now),
         feedbackMuteProvider.overrideWithValue(
           const Duration(milliseconds: 500),

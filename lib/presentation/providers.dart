@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/datasources/audio_done_feedback.dart';
 import '../data/datasources/audio_format.dart';
+import '../data/datasources/entitlement_cache.dart';
+import '../data/datasources/purchase_gateway.dart';
 import '../data/datasources/record_package_recorder_gateway.dart';
 import '../data/datasources/wakelock_screen_awake_policy.dart';
 import '../data/datasources/yin_pitch_detector.dart';
-import '../data/repositories/free_entitlement_repository.dart';
 import '../data/repositories/permission_handler_mic_permission_repository.dart';
+import '../data/repositories/play_entitlement_repository.dart';
 import '../data/repositories/record_audio_input_repository.dart';
 import '../data/repositories/shared_prefs_saz_settings_repository.dart';
 import '../data/repositories/shared_prefs_tuning_repository.dart';
@@ -51,10 +53,15 @@ final sazSettingsRepositoryProvider = Provider<SazSettingsRepository>(
   (ref) => SharedPrefsSazSettingsRepository(),
 );
 
-/// Pro purchase state; free-only until the billing adapter lands (Task 10).
-final entitlementRepositoryProvider = Provider<EntitlementRepository>(
-  (ref) => FreeEntitlementRepository(),
-);
+/// Pro purchase state from Google Play.
+final entitlementRepositoryProvider = Provider<EntitlementRepository>((ref) {
+  final repository = PlayEntitlementRepository(
+    InAppPurchaseGateway(),
+    EntitlementCache(),
+  );
+  ref.onDispose(repository.dispose);
+  return repository;
+});
 
 /// Entitlement stream use case.
 final observeEntitlementProvider = Provider<ObserveEntitlement>(
